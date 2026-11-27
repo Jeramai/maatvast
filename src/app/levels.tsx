@@ -99,6 +99,7 @@ export default function Levels() {
 }
 
 const rhymeTools = [
+  { route: '/lane', title: 'Rijmbaan' },
   { route: '/sprint', title: 'Rijmsprint' },
   { route: '/finder', title: 'Rijmzoeker' },
 ] as const;

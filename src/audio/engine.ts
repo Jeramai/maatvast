@@ -24,6 +24,8 @@ export type Backing = {
   bars: number;
   /** Plays only clicks, for calibration. */
   clicksOnly?: boolean;
+  /** Keeps the clock but plays nothing, for practice without headphones. */
+  muted?: boolean;
 };
 
 let context: AudioContext | null = null;
@@ -61,6 +63,8 @@ export function playBacking(b: Backing, at: number): Scheduled {
   const bar = barSeconds(b.bpm);
   const sources: AudioBufferSourceNode[] = [];
   const start = b.countIn ? at + bar : at;
+  const end = b.bars > 0 ? start + b.bars * bar : Number.POSITIVE_INFINITY;
+  if (b.muted) return { start, end, stop: () => {} };
   if (b.countIn) {
     const count = ctx.createBufferSource();
     count.buffer = barBuffer(`clicks:${b.bpm}`, clickHits(), b.bpm);
@@ -74,7 +78,6 @@ export function playBacking(b: Backing, at: number): Scheduled {
   loop.loop = true;
   loop.connect(ctx.destination);
   loop.start(start);
-  const end = b.bars > 0 ? start + b.bars * bar : Number.POSITIVE_INFINITY;
   if (b.bars > 0) loop.stop(end);
   sources.push(loop);
   return {

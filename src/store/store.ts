@@ -60,6 +60,7 @@ export type State = {
   sprints: Sprint[];
   /** Word pairs the player marked as no rhyme, from pairKey. */
   noRhyme: string[];
+  laneBest: number;
   breathRung: number;
 };
 
@@ -78,6 +79,7 @@ const initial: State = {
   sprints: [],
   songs: [],
   noRhyme: [],
+  laneBest: 0,
   breathRung: 0,
 };
 
