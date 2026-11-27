@@ -6,7 +6,7 @@ const marked = (lines: string[]) => rhymeMap(lines).map((row) => row.filter((s) 
 
 describe('rhymeMap', () => {
   test('marks the stressed vowel of words that rhyme across two lines', () => {
-    expect(marked(['ik zie de nacht', 'ik heb de kracht'])).toEqual([['ik', 'acht'], ['ik', 'acht']]);
+    expect(marked(['zie de nacht', 'heb de kracht'])).toEqual([['acht'], ['acht']]);
   });
 
   test('leaves a vowel that does not come back unmarked', () => {
@@ -18,6 +18,11 @@ describe('rhymeMap', () => {
     const groups = rows.map((r) => r.filter((s) => s.group !== null).map((s) => s.group));
     expect(groups[0]).toEqual([groups[0][0], groups[0][0]]);
     expect(groups[1].slice(-2)).toEqual(groups[0]);
+  });
+
+  test('skips pronouns inside a line but keeps one that ends it', () => {
+    expect(marked(['ik zie de nacht', 'ik heb de kracht'])).toEqual([['acht'], ['acht']]);
+    expect(marked(['kom bij mij', 'ik ben vrij'])).toEqual([['ij', 'ij'], ['ij']]);
   });
 
   test('keeps the full line text', () => {

@@ -5,16 +5,19 @@ export type Segment = { text: string; group: number | null };
 type Syllable = { line: number; start: number; end: number; sound: string; key: string | null };
 
 const UNSTRESSED = new Set(['de', 'het', 'een', 'en', 'te', 'je', 'ze', 'we', 'me', 'er', 'of', 'n', 't', 'm']);
+const PRONOUNS = new Set(['ik', 'mij', 'mijn', 'jij', 'jou', 'jouw', 'hij', 'zij', 'wij', 'hem', 'haar', 'ons', 'onze', 'hun', 'zijn', 'u', 'uw', 'z', 'd']);
 
 function syllables(lines: string[]): Syllable[] {
   const out: Syllable[] = [];
   lines.forEach((text, line) => {
-    for (const m of text.matchAll(/[a-zà-ÿ]+/gi)) {
+    const words = [...text.matchAll(/[a-zà-ÿ]+/gi)];
+    words.forEach((m, i) => {
       const word = m[0].toLowerCase();
-      if (UNSTRESSED.has(word)) continue;
+      const last = i === words.length - 1;
+      if (UNSTRESSED.has(word) || (PRONOUNS.has(word) && !last)) return;
       const s = stressSpan(word);
       if (s) out.push({ line, start: m.index + s.start, end: m.index + s.end, sound: s.sound, key: null });
-    }
+    });
   });
   return out;
 }
