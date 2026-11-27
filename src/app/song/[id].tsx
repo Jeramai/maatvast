@@ -1,12 +1,13 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Button, Header, RoundButton, Segmented } from '@/components/ui';
+import { useWordSheet } from '@/components/word-sheet';
 import { blockedFor } from '@/data/blocks';
-import { rhymeMap } from '@/data/rhyme-map';
+import { byWord, rhymeMap } from '@/data/rhyme-map';
 import { toggleWord } from '@/data/songs';
 import { BAR_FIT, countSyllables, lastWord } from '@/data/syllables';
 import { analyzeWord, findRhymes } from '@/data/words';
@@ -51,6 +52,7 @@ export default function SongEditor() {
   const [active, setActive] = useState(0);
   const [focusAt, setFocusAt] = useState<number | null>(null);
   const [view, setView] = useState<'text' | 'map'>('text');
+  const sheet = useWordSheet();
   const inputs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
 
   useEffect(() => {
@@ -91,10 +93,9 @@ export default function SongEditor() {
   };
   const toggleBank = (word: string) => updateSong(song.id, (s) => ({ bank: toggleWord(s.bank, word) }));
   const menu = (word: string) =>
-    Alert.alert(word, undefined, [
-      { text: 'Annuleer', style: 'cancel' },
-      { text: 'Rijmt niet', style: 'destructive', onPress: () => markNoRhyme(baseWord, word) },
-      { text: song.bank.includes(word) ? 'Niet bewaren' : 'Bewaar', onPress: () => toggleBank(word) },
+    sheet(word, [
+      { label: song.bank.includes(word) ? 'Niet bewaren' : 'Bewaar', onPress: () => toggleBank(word) },
+      { label: 'Rijmt niet', danger: true, onPress: () => markNoRhyme(baseWord, word) },
     ]);
 
   return (
@@ -136,15 +137,19 @@ export default function SongEditor() {
                 <Pressable key={i} accessibilityRole="button" onPress={() => edit(i)} style={styles.mapRow}>
                   <Text style={styles.lineNo}>{i + 1}</Text>
                   <Text style={styles.mapLine}>
-                    {row.map((seg, j) =>
-                      seg.group === null ? (
-                        seg.text
-                      ) : (
-                        <Text key={j} style={[styles.mapMark, { backgroundColor: rhymeColors[seg.group % rhymeColors.length] }]}>
-                          {seg.text}
-                        </Text>
-                      ),
-                    )}
+                    {byWord(row).map((token, j) => (
+                      <Text key={j} onPress={() => edit(i)} onLongPress={token.word ? () => sheet(token.word ?? '') : undefined}>
+                        {token.parts.map((seg, k) =>
+                          seg.group === null ? (
+                            seg.text
+                          ) : (
+                            <Text key={k} style={[styles.mapMark, { backgroundColor: rhymeColors[seg.group % rhymeColors.length] }]}>
+                              {seg.text}
+                            </Text>
+                          ),
+                        )}
+                      </Text>
+                    ))}
                   </Text>
                 </Pressable>
               ))}
@@ -201,9 +206,8 @@ export default function SongEditor() {
                       <Pressable
                         key={word}
                         accessibilityRole="button"
-                        accessibilityHint="Lang drukken wist het woord"
                         onPress={() => addWord(word)}
-                        onLongPress={() => toggleBank(word)}
+                        onLongPress={() => sheet(word, [{ label: 'Niet bewaren', danger: true, onPress: () => toggleBank(word) }])}
                         style={({ pressed }) => [styles.word, styles.wordDouble, pressed && styles.wordOn]}
                       >
                         <Text style={styles.wordText}>{word}</Text>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { rhymeMap } from './rhyme-map';
+import { byWord, rhymeMap } from './rhyme-map';
 
 const marked = (lines: string[]) => rhymeMap(lines).map((row) => row.filter((s) => s.group !== null).map((s) => s.text));
 
@@ -32,5 +32,20 @@ describe('rhymeMap', () => {
 
   test('does not mark lines further apart than the window', () => {
     expect(marked(['nacht', 'koffie', 'trein', 'kracht'])).toEqual([[], [], [], []]);
+  });
+});
+
+describe('byWord', () => {
+  test('splits segments per word and keeps the marks inside each word', () => {
+    const tokens = byWord([
+      { text: 'ik zie de n', group: null },
+      { text: 'acht', group: 0 },
+      { text: '!', group: null },
+    ]);
+    expect(tokens.map((t) => t.word)).toEqual(['ik', null, 'zie', null, 'de', null, 'nacht', null]);
+    expect(tokens[6].parts).toEqual([
+      { text: 'n', group: null },
+      { text: 'acht', group: 0 },
+    ]);
   });
 });

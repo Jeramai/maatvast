@@ -55,3 +55,24 @@ export function rhymeMap(lines: string[], window = 1): Segment[][] {
     return segments;
   });
 }
+
+export type Token = { word: string | null; parts: Segment[] };
+
+/** Regroups a line's segments per word, so each word can be pressed on its own. */
+export function byWord(segments: Segment[]): Token[] {
+  const text = segments.map((s) => s.text).join('');
+  const ranges = segments.reduce<{ start: number; end: number; group: number | null }[]>((out, s) => {
+    const start = out.at(-1)?.end ?? 0;
+    return [...out, { start, end: start + s.text.length, group: s.group }];
+  }, []);
+  return (text.match(/[a-zà-ÿ]+|[^a-zà-ÿ]+/gi) ?? []).reduce<{ at: number; tokens: Token[] }>(
+    ({ at, tokens }, piece) => {
+      const end = at + piece.length;
+      const parts = ranges
+        .filter((r) => r.start < end && r.end > at)
+        .map((r) => ({ text: text.slice(Math.max(r.start, at), Math.min(r.end, end)), group: r.group }));
+      return { at: end, tokens: [...tokens, { word: /[a-zà-ÿ]/i.test(piece) ? piece.toLowerCase() : null, parts }] };
+    },
+    { at: 0, tokens: [] },
+  ).tokens;
+}

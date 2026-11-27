@@ -4,6 +4,7 @@ import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { WordSheetProvider } from '@/components/word-sheet';
 import { warmUp } from '@/data/words';
 import { load, useStore } from '@/store/store';
 import { color } from '@/theme';
@@ -28,7 +29,7 @@ export default function RootLayout() {
   if (!fontsLoaded || !ready) return null;
 
   return (
-    <>
+    <WordSheetProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
@@ -37,6 +38,6 @@ export default function RootLayout() {
         <Stack.Screen name="takes" options={{ animation: 'none' }} />
         <Stack.Screen name="beats" options={{ presentation: 'modal' }} />
       </Stack>
-    </>
+    </WordSheetProvider>
   );
 }

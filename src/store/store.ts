@@ -7,6 +7,7 @@ import type { TipTone } from '@/audio/feedback';
 import type { Mark } from '@/audio/scoring';
 
 import { pairKey } from '@/data/blocks';
+import { addWords, type LearnWord, markAgain, markKnown } from '@/data/learn';
 import { type Song, starterSong } from '@/data/songs';
 
 import { dayKey } from './days';
@@ -61,6 +62,7 @@ export type State = {
   /** Word pairs the player marked as no rhyme, from pairKey. */
   noRhyme: string[];
   laneBest: number;
+  learn: LearnWord[];
   breathRung: number;
 };
 
@@ -80,6 +82,7 @@ const initial: State = {
   songs: [],
   noRhyme: [],
   laneBest: 0,
+  learn: [],
   breathRung: 0,
 };
 
@@ -197,3 +200,18 @@ export function removeTake(id: string) {
 }
 
 export const markChar: Record<Mark, string> = { hit: 'h', early: 'e', late: 'l', miss: 'm' };
+
+export function learnAdd(words: string[]) {
+  update((s) => {
+    const learn = addWords(s.learn, words, new Date());
+    return learn === s.learn ? {} : { learn };
+  });
+}
+
+export function learnKnown(word: string) {
+  update((s) => ({ learn: markKnown(s.learn, word, dayKey(new Date())) }));
+}
+
+export function learnAgain(word: string) {
+  update((s) => ({ learn: markAgain(s.learn, word) }));
+}

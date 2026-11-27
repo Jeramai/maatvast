@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Header, Segmented } from '@/components/ui';
+import { useWordSheet } from '@/components/word-sheet';
 import { blockedFor } from '@/data/blocks';
 import { latestSong, toggleWord } from '@/data/songs';
 import { lastWord } from '@/data/syllables';
@@ -24,11 +25,11 @@ export default function Finder() {
   const noRhyme = useStore((s) => s.noRhyme);
   const target = lastWord(query);
   const rhymes = findRhymes(query, 80, blockedFor(noRhyme, target));
+  const sheet = useWordSheet();
   const menu = (w: string) =>
-    Alert.alert(w, undefined, [
-      { text: 'Annuleer', style: 'cancel' },
-      { text: 'Rijmt niet', style: 'destructive', onPress: () => markNoRhyme(target, w) },
-      { text: 'Zoek rijm', onPress: () => setQuery(w) },
+    sheet(w, [
+      { label: 'Zoek rijm', onPress: () => setQuery(w) },
+      { label: 'Rijmt niet', danger: true, onPress: () => markNoRhyme(target, w) },
     ]);
   const list = rhymes[tab];
 

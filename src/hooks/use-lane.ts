@@ -7,7 +7,8 @@ import { audio, headphonesConnected, Session } from '@/audio/engine';
 import { barSeconds } from '@/audio/synth';
 import { blockedFor } from '@/data/blocks';
 import { addOutcome, buildRound, LANE, type LaneWord, type Outcome, passed, type Score, tapOutcome } from '@/data/lane';
-import { getState, type Tempo, update } from '@/store/store';
+import { newWords } from '@/data/meanings';
+import { getState, learnAdd, type Tempo, update } from '@/store/store';
 
 export type LanePhase = 'ready' | 'running' | 'done';
 
@@ -57,6 +58,7 @@ export function useLane(tempo: Tempo) {
     const points = state.current.score.points;
     const beaten = points > getState().laneBest;
     if (beaten) update({ laneBest: points });
+    learnAdd(newWords(state.current.words.filter((_, i) => state.current.done[i] === 'missed').map((w) => w.word)));
     setRecord(beaten);
     setPhase('done');
   }, [stop]);

@@ -1,13 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Header } from '@/components/ui';
+import { useWordSheet } from '@/components/word-sheet';
 import { blockedFor } from '@/data/blocks';
+import { newWords } from '@/data/meanings';
 import { lastWord } from '@/data/syllables';
 import { findRhymes, judge, sprintWord, type Verdict } from '@/data/words';
-import { addSprint, markNoRhyme, useStore } from '@/store/store';
+import { addSprint, learnAdd, markNoRhyme, useStore } from '@/store/store';
 import { color, font } from '@/theme';
 
 const SECONDS = 60;
@@ -30,6 +32,7 @@ export default function Sprint() {
   const [word, setWord] = useState(() => sprintWord());
   const noRhyme = useStore((s) => s.noRhyme);
   const blocked = blockedFor(noRhyme, word);
+  const sheet = useWordSheet();
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [found, setFound] = useState<Found[]>([]);
   const [text, setText] = useState('');
@@ -47,6 +50,7 @@ export default function Sprint() {
       clearInterval(id);
       Keyboard.dismiss();
       addSprint({ date: new Date().toISOString(), word, score: foundRef.current.length });
+      learnAdd(newWords(findRhymes(word, MISSED + foundRef.current.length).perfect.filter((w) => !foundRef.current.some((f) => f.word === w))));
       setPhase('done');
     }, 200);
     return () => clearInterval(id);
@@ -121,7 +125,7 @@ export default function Sprint() {
           {found.length > 0 && (
             <View style={styles.words}>
               {found.map((f) => (
-                <Text key={f.word} style={[styles.word, f.double && styles.double]}>
+                <Text key={f.word} onLongPress={() => sheet(f.word)} style={[styles.word, f.double && styles.double]}>
                   {f.word}
                 </Text>
               ))}
@@ -135,12 +139,7 @@ export default function Sprint() {
                 {missed.map((w) => (
                   <Text
                     key={w}
-                    onLongPress={() =>
-                      Alert.alert(w, undefined, [
-                        { text: 'Annuleer', style: 'cancel' },
-                        { text: 'Rijmt niet', style: 'destructive', onPress: () => markNoRhyme(word, w) },
-                      ])
-                    }
+                    onLongPress={() => sheet(w, [{ label: 'Rijmt niet', danger: true, onPress: () => markNoRhyme(word, w) }])}
                     style={[styles.word, styles.missed]}
                   >
                     {w}

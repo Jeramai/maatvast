@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { barSeconds } from '@/audio/synth';
 import { Button, Chip, Header } from '@/components/ui';
+import { useWordSheet } from '@/components/word-sheet';
 import { FREE_TEMPO } from '@/data/free';
 import { accuracy, type LaneWord, type Outcome } from '@/data/lane';
 import { useLane } from '@/hooks/use-lane';
@@ -51,7 +52,8 @@ function Flash({ outcome, top }: { outcome: Outcome; top: number }) {
   return <Animated.Text style={[styles.feedback, { top, color: outcomeColor[outcome] }, fade]}>{outcomeText[outcome]}</Animated.Text>;
 }
 
-function Results({ words, done, onBlock }: { words: LaneWord[]; done: (Outcome | undefined)[]; onBlock: (w: LaneWord) => void }) {
+function Results({ words, done }: { words: LaneWord[]; done: (Outcome | undefined)[] }) {
+  const sheet = useWordSheet();
   const missed = words.filter((_, i) => done[i] === 'missed');
   const wrong = words.filter((_, i) => done[i] === 'wrong');
   return (
@@ -61,7 +63,11 @@ function Results({ words, done, onBlock }: { words: LaneWord[]; done: (Outcome |
           <Text style={styles.sectionTitle}>Gemist</Text>
           <View style={styles.chips}>
             {missed.map((w) => (
-              <Text key={w.word} onLongPress={() => onBlock(w)} style={[styles.chip, styles.chipMissed]}>
+              <Text
+                key={w.word}
+                onLongPress={() => sheet(w.word, [{ label: 'Rijmt niet', danger: true, onPress: () => markNoRhyme(w.target, w.word) }])}
+                style={[styles.chip, styles.chipMissed]}
+              >
                 {w.word} <Text style={styles.chipTarget}>{w.target}</Text>
               </Text>
             ))}
@@ -73,7 +79,7 @@ function Results({ words, done, onBlock }: { words: LaneWord[]; done: (Outcome |
           <Text style={styles.sectionTitle}>Rijmt niet</Text>
           <View style={styles.chips}>
             {wrong.map((w) => (
-              <Text key={w.word} style={[styles.chip, styles.chipWrong]}>
+              <Text key={w.word} onLongPress={() => sheet(w.word)} style={[styles.chip, styles.chipWrong]}>
                 {w.word} <Text style={styles.chipTarget}>{w.target}</Text>
               </Text>
             ))}
@@ -173,7 +179,7 @@ export default function Lane() {
                 </View>
               </View>
             </View>
-            <Results words={game.words} done={game.done} onBlock={(w) => markNoRhyme(w.target, w.word)} />
+            <Results words={game.words} done={game.done} />
           </>
         ) : (
           <View style={styles.result}>

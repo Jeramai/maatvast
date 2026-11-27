@@ -5,8 +5,10 @@ import { Icon } from '@/components/icon';
 import { TabScreen } from '@/components/tab-screen';
 import { Button } from '@/components/ui';
 import { type Level, levels } from '@/data/drills';
+import { dueWords } from '@/data/learn';
 import { currentLevel, levelCount, levelDrills, passed, sprintCount, unlocked } from '@/data/progress';
 import { latestSong, newSong } from '@/data/songs';
+import { dayKey } from '@/store/days';
 import { addSong, useStore } from '@/store/store';
 import { color, font } from '@/theme';
 
@@ -108,6 +110,8 @@ function RhymeLevel({ level }: { level: Level }) {
   const router = useRouter();
   const sprints = useStore((s) => s.sprints);
   const songs = useStore((s) => s.songs);
+  const learn = useStore((s) => s.learn);
+  const due = dueWords(learn, dayKey(new Date())).length;
   const { done, total } = sprintCount(sprints.map((s) => s.score));
   const openSong = () => {
     const song = latestSong(songs) ?? newSong();
@@ -144,6 +148,11 @@ function RhymeLevel({ level }: { level: Level }) {
         ))}
         <Pressable accessibilityRole="button" onPress={openSong} style={styles.drill}>
           <Text style={styles.drillTitle}>Rijmketen</Text>
+          <Icon name="next" size={18} color={color.muted} />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/review')} style={styles.drill}>
+          <Text style={styles.drillTitle}>Woorden</Text>
+          {due > 0 && <Text style={styles.drillScore}>{due}</Text>}
           <Icon name="next" size={18} color={color.muted} />
         </Pressable>
       </View>
