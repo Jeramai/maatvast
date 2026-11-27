@@ -1,0 +1,65 @@
+import { type Bar, scoredSyllables } from '@/data/lyrics';
+
+import { gridDeltas, type Mark, markFor, matchOnsets, type Tally, tally, timing } from './scoring';
+
+export type Grid = {
+  /** Context time of the first scored bar, after the count-in. */
+  start: number;
+  bpm: number;
+};
+
+export type SyllableMark = { bar: number; step: number; mark: Mark; delta: number | null };
+
+export type DrillScore = { marks: SyllableMark[]; tally: Tally };
+
+export function stepSeconds(bpm: number): number {
+  return 60 / bpm / 4;
+}
+
+export function syllableTimes(bars: Bar[], grid: Grid) {
+  const step = stepSeconds(grid.bpm);
+  return bars.flatMap((bar, b) =>
+    scoredSyllables(bar).map((s) => ({ bar: b, step: s.step, time: grid.start + (b * 16 + s.step) * step })),
+  );
+}
+
+export function scoreDrill(bars: Bar[], onsets: number[], grid: Grid): DrillScore {
+  const { tolerance, window } = timing(stepSeconds(grid.bpm));
+  const expected = syllableTimes(bars, grid);
+  const deltas = matchOnsets(
+    expected.map((e) => e.time),
+    onsets,
+    window,
+  );
+  const marks = expected.map((e, i) => ({ bar: e.bar, step: e.step, delta: deltas[i], mark: markFor(deltas[i], tolerance) }));
+  return { marks, tally: tally(marks.map((m) => m.mark)) };
+}
+
+/** For free rapping: every onset is judged against the nearest 16th, so nothing counts as missed. */
+export function scoreFree(onsets: number[], grid: Grid, bars: number): DrillScore {
+  const step = stepSeconds(grid.bpm);
+  const end = grid.start + bars * 16 * step;
+  const inside = onsets.filter((o) => o < end + step / 2);
+  const { tolerance } = timing(step);
+  const deltas = gridDeltas(inside, grid.start, step);
+  const kept = inside.filter((o) => o >= grid.start - step / 2);
+  const marks = kept.map((o, i) => {
+    const pos = Math.round((o - grid.start) / step);
+    return { bar: Math.floor(pos / 16), step: ((pos % 16) + 16) % 16, delta: deltas[i], mark: markFor(deltas[i], tolerance) };
+  });
+  return { marks, tally: tally(marks.map((m) => m.mark)) };
+}
+
+/** Silences of at least `minGap` seconds between onsets, as the bar index the silence starts in. */
+export function breaths(onsets: number[], grid: Grid, minGap = 0.4): number[] {
+  const bar = stepSeconds(grid.bpm) * 16;
+  const found: number[] = [];
+  for (let i = 1; i < onsets.length; i++) {
+    if (onsets[i] - onsets[i - 1] >= minGap) found.push(Math.floor((onsets[i - 1] - grid.start) / bar));
+  }
+  return found;
+}
+
+export function calibrate(onsets: number[], clicks: number[]): number[] {
+  return matchOnsets(clicks, onsets, 0.3).filter((d): d is number => d !== null && d > -0.05);
+}

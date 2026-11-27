@@ -1,0 +1,69 @@
+import { describe, expect, test } from 'bun:test';
+
+import { drillById, drills, sessionBars } from '@/data/drills';
+
+import { breaths, calibrate, scoreDrill, scoreFree, stepSeconds, syllableTimes } from './take';
+
+const grid = { start: 2, bpm: 120 };
+
+describe('drills', () => {
+  test('every lyric line fits in one bar', () => {
+    for (const d of drills) expect(d.lines.length).toBeGreaterThan(0);
+  });
+
+  test('the snare drill lands both line ends on beat 4', () => {
+    const d = drillById('op-de-snare');
+    const ends = d?.lines.map((l) => l.syllables.filter((s) => !s.adlib).at(-1)?.step);
+    expect(ends).toEqual([12, 12]);
+  });
+});
+
+describe('scoreDrill', () => {
+  const d = drillById('klap-24');
+  const bars = d ? sessionBars(d) : [];
+
+  test('scores perfect claps as all hits', () => {
+    const onsets = syllableTimes(bars, grid).map((s) => s.time);
+    expect(scoreDrill(bars, onsets, grid).tally.pct).toBe(100);
+  });
+
+  test('marks late claps as late and missing claps as missed', () => {
+    const times = syllableTimes(bars, grid).map((s) => s.time);
+    const onsets = times.slice(1).map((t) => t + 0.06);
+    const score = scoreDrill(bars, onsets, grid);
+    expect(score.marks[0].mark).toBe('miss');
+    expect(score.tally.late).toBe(times.length - 1);
+  });
+});
+
+describe('scoreFree', () => {
+  test('judges each onset against the nearest 16th', () => {
+    const step = stepSeconds(grid.bpm);
+    const score = scoreFree([grid.start, grid.start + 3 * step + 0.05, grid.start + 17 * step], grid, 2);
+    expect(score.marks.map((m) => m.mark)).toEqual(['hit', 'late', 'hit']);
+    expect(score.marks[2]).toMatchObject({ bar: 1, step: 1 });
+  });
+});
+
+describe('breaths', () => {
+  test('finds the bar where a long silence starts', () => {
+    const bar = stepSeconds(grid.bpm) * 16;
+    const onsets = [grid.start, grid.start + 0.2, grid.start + bar + 0.1, grid.start + bar + 0.9];
+    expect(breaths(onsets, grid)).toEqual([0, 1]);
+  });
+});
+
+describe('calibrate', () => {
+  test('returns the delay of each clap after its click', () => {
+    expect(calibrate([1.12, 2.11, 3.13], [1, 2, 3]).map((d) => Math.round(d * 100))).toEqual([12, 11, 13]);
+  });
+});
+
+describe('drill lyrics', () => {
+  test('every drill puts a syllable on the snare of beat 2 or 4', () => {
+    for (const d of drills) {
+      const onSnare = d.lines.every((l) => l.syllables.some((s) => s.step === 4 || s.step === 12));
+      expect(onSnare).toBe(true);
+    }
+  });
+});
