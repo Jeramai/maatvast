@@ -21,6 +21,11 @@ describe('findRhymes', () => {
     expect(findRhymes('mijn geld').double).toContain('twijfelt');
   });
 
+  test('leaves out words the player marked as no rhyme', () => {
+    expect(findRhymes('blik', 80, new Set(['dik'])).perfect).not.toContain('dik');
+    expect(judge('blik', 'dik', [], new Set(['dik']))).toBe('miss');
+  });
+
   test('finds words with the same vowels', () => {
     expect(findRhymes('lopen').vowel.slice(0, 5)).toContain('komen');
   });

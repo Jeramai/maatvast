@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Header, Segmented } from '@/components/ui';
+import { blockedFor } from '@/data/blocks';
 import { latestSong, toggleWord } from '@/data/songs';
+import { lastWord } from '@/data/syllables';
 import { findRhymes, type Rhymes } from '@/data/words';
-import { updateSong, useStore } from '@/store/store';
+import { markNoRhyme, updateSong, useStore } from '@/store/store';
 import { color, font } from '@/theme';
 
 type Tab = keyof Rhymes;
@@ -19,7 +21,15 @@ export default function Finder() {
   const song = songs.find((x) => x.id === params.song) ?? latestSong(songs);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('perfect');
-  const rhymes = findRhymes(query);
+  const noRhyme = useStore((s) => s.noRhyme);
+  const target = lastWord(query);
+  const rhymes = findRhymes(query, 80, blockedFor(noRhyme, target));
+  const menu = (w: string) =>
+    Alert.alert(w, undefined, [
+      { text: 'Annuleer', style: 'cancel' },
+      { text: 'Rijmt niet', style: 'destructive', onPress: () => markNoRhyme(target, w) },
+      { text: 'Zoek rijm', onPress: () => setQuery(w) },
+    ]);
   const list = rhymes[tab];
 
   return (
@@ -57,9 +67,9 @@ export default function Finder() {
                   key={w}
                   accessibilityRole="button"
                   accessibilityState={{ selected: saved }}
-                  accessibilityHint="Lang drukken zoekt rijm op dit woord"
+                  accessibilityHint="Lang drukken opent meer opties"
                   onPress={() => (song ? updateSong(song.id, (x) => ({ bank: toggleWord(x.bank, w) })) : setQuery(w))}
-                  onLongPress={() => setQuery(w)}
+                  onLongPress={() => menu(w)}
                   style={({ pressed }) => [styles.word, saved && styles.wordSaved, pressed && styles.wordOn]}
                 >
                   <Text style={[styles.wordText, saved && { color: color.lime }]}>{w}</Text>

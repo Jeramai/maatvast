@@ -1,32 +1,33 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Button, Header, RoundButton, Segmented } from '@/components/ui';
+import { blockedFor } from '@/data/blocks';
 import { rhymeMap } from '@/data/rhyme-map';
 import { toggleWord } from '@/data/songs';
 import { BAR_FIT, countSyllables, lastWord } from '@/data/syllables';
 import { analyzeWord, findRhymes } from '@/data/words';
-import { updateSong, useStore } from '@/store/store';
+import { markNoRhyme, updateSong, useStore } from '@/store/store';
 import { color, font, rhymeColors } from '@/theme';
 
 const MAX_LINES = 400;
 const SUGGESTIONS = 18;
 
-function rhymesWith(line: string, other: string | undefined): boolean {
+function rhymesWith(line: string, other: string | undefined, noRhyme: string[]): boolean {
   const a = lastWord(line);
   const b = lastWord(other ?? '');
-  if (!a || !b || a === b) return false;
+  if (!a || !b || a === b || blockedFor(noRhyme, a).has(b)) return false;
   const x = analyzeWord(a);
   const y = analyzeWord(b);
   return x.key === y.key || x.vowels === y.vowels;
 }
 
-function suggestions(line: string | undefined): { word: string; tier: 'double' | 'perfect' | 'vowel' }[] {
+function suggestions(line: string | undefined, blocked: Set<string>): { word: string; tier: 'double' | 'perfect' | 'vowel' }[] {
   if (!line?.trim()) return [];
-  const r = findRhymes(line, SUGGESTIONS);
+  const r = findRhymes(line, SUGGESTIONS, blocked);
   const seen = new Set<string>();
   const out: { word: string; tier: 'double' | 'perfect' | 'vowel' }[] = [];
   const add = (words: string[], tier: 'double' | 'perfect' | 'vowel') =>
@@ -46,6 +47,7 @@ export default function SongEditor() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const song = useStore((s) => s.songs.find((x) => x.id === id));
+  const noRhyme = useStore((s) => s.noRhyme);
   const [active, setActive] = useState(0);
   const [focusAt, setFocusAt] = useState<number | null>(null);
   const [view, setView] = useState<'text' | 'map'>('text');
@@ -60,7 +62,8 @@ export default function SongEditor() {
 
   const lines = song.lines.length > 0 ? song.lines : [''];
   const base = active > 0 ? lines[active - 1] : undefined;
-  const words = suggestions(base);
+  const baseWord = lastWord(base ?? '');
+  const words = suggestions(base, blockedFor(noRhyme, baseWord));
 
   const setLines = (next: string[]) => updateSong(song.id, { lines: next });
   const setLine = (i: number, text: string) => setLines(lines.map((l, j) => (j === i ? text : l)));
@@ -87,6 +90,12 @@ export default function SongEditor() {
     setFocusAt(i);
   };
   const toggleBank = (word: string) => updateSong(song.id, (s) => ({ bank: toggleWord(s.bank, word) }));
+  const menu = (word: string) =>
+    Alert.alert(word, undefined, [
+      { text: 'Annuleer', style: 'cancel' },
+      { text: 'Rijmt niet', style: 'destructive', onPress: () => markNoRhyme(baseWord, word) },
+      { text: song.bank.includes(word) ? 'Niet bewaren' : 'Bewaar', onPress: () => toggleBank(word) },
+    ]);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
@@ -146,7 +155,7 @@ export default function SongEditor() {
                 {lines.map((line, i) => {
                   const on = i === active;
                   const count = countSyllables(line);
-                  const rhymesOk = rhymesWith(line, lines[i - 1]) || rhymesWith(line, lines[i + 1]);
+                  const rhymesOk = rhymesWith(line, lines[i - 1], noRhyme) || rhymesWith(line, lines[i + 1], noRhyme);
                   const fits = count >= BAR_FIT.min && count <= BAR_FIT.max;
                   const off = line.trim() !== '' && !fits;
                   return (
@@ -205,14 +214,14 @@ export default function SongEditor() {
               )}
               {words.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>Rijmt op {lastWord(base ?? '')}</Text>
+                  <Text style={styles.sectionTitle}>Rijmt op {baseWord}</Text>
                   <View style={styles.words}>
                     {words.map(({ word, tier }) => (
                       <Pressable
                         key={word}
                         accessibilityRole="button"
                         onPress={() => addWord(word)}
-                        onLongPress={() => toggleBank(word)}
+                        onLongPress={() => menu(word)}
                         style={({ pressed }) => [styles.word, tier === 'double' && styles.wordDouble, tier === 'vowel' && styles.wordVowel, pressed && styles.wordOn]}
                       >
                         <Text style={[styles.wordText, tier === 'vowel' && { color: color.muted }]}>{word}</Text>

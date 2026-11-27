@@ -6,7 +6,8 @@ import type { Backing } from '@/audio/engine';
 import type { TipTone } from '@/audio/feedback';
 import type { Mark } from '@/audio/scoring';
 
-import type { Song } from '@/data/songs';
+import { pairKey } from '@/data/blocks';
+import { type Song, starterSong } from '@/data/songs';
 
 import { dayKey } from './days';
 
@@ -57,7 +58,8 @@ export type State = {
   takes: Take[];
   songs: Song[];
   sprints: Sprint[];
-  verse: string[];
+  /** Word pairs the player marked as no rhyme, from pairKey. */
+  noRhyme: string[];
   breathRung: number;
 };
 
@@ -75,16 +77,7 @@ const initial: State = {
   takes: [],
   sprints: [],
   songs: [],
-  verse: [
-    'Ik kom binnen en ze kijken, ja ik doe het weer',
-    "Koffie in m'n hand, ik ben de baas van de sfeer",
-    'Ze vragen hoe ik het doe, ik zeg: gewoon elke keer',
-    'Code draait in een keer, ik heb geen fouten meer',
-    "Telefoon in m'n zak, ik oefen in de trein",
-    'Koptelefoon op, de wereld wordt heel klein',
-    'Elke tel is raak, ja ik blijf op de lijn',
-    'Groen op elke snare, zo hoort het te zijn',
-  ],
+  noRhyme: [],
   breathRung: 0,
 };
 
@@ -116,9 +109,10 @@ export function update(change: Partial<State> | ((s: State) => Partial<State>)) 
 export async function load() {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    const saved = raw ? (JSON.parse(raw) as Partial<State> & { rhyme?: { lines: string[] } }) : {};
-    const { rhyme, ...rest } = saved;
-    const songs = rest.songs ?? (rhyme ? [{ id: 'eerste', title: 'Mijn eerste nummer', album: '', lines: rhyme.lines, bank: [], updated: new Date().toISOString() }] : []);
+    const saved = raw ? (JSON.parse(raw) as Partial<State> & { rhyme?: { lines: string[] }; verse?: string[] }) : {};
+    const { rhyme, verse, ...rest } = saved;
+    const old = rest.songs ?? (rhyme ? [{ id: 'eerste', title: 'Mijn eerste nummer', album: '', lines: rhyme.lines, bank: [], updated: new Date().toISOString() }] : []);
+    const songs = raw && !verse ? old : [...old.filter((s) => s.id !== 'verse'), starterSong(verse, raw ? new Date(0) : undefined)];
     state = { ...initial, ...rest, songs, ready: true };
   } catch {
     state = { ...initial, ready: true };
@@ -171,6 +165,11 @@ export function addSprint(sprint: Sprint) {
     const days = s.days.includes(today) ? s.days : [...s.days, today];
     return { sprints: [sprint, ...s.sprints].slice(0, MAX_SPRINTS), days };
   });
+}
+
+export function markNoRhyme(a: string, b: string) {
+  const key = pairKey(a, b);
+  update((s) => (s.noRhyme.includes(key) ? {} : { noRhyme: [...s.noRhyme, key] }));
 }
 
 export function addSong(song: Song) {

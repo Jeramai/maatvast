@@ -1,28 +1,31 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { RunScreen } from '@/components/run-screen';
 import { cycle, FREE_TEMPO, RUNGS } from '@/data/free';
+import { practiceSong } from '@/data/songs';
 import { useStore } from '@/store/store';
 import { color, font } from '@/theme';
 
 export default function Breath() {
   const router = useRouter();
+  const { song: songId } = useLocalSearchParams<{ song?: string }>();
   const rung = useStore((s) => s.breathRung);
-  const verse = useStore((s) => s.verse);
+  const songs = useStore((s) => s.songs);
+  const song = practiceSong(songs, songId);
   const tempo = useStore((s) => s.tempo.free) ?? FREE_TEMPO;
   const tick = useStore((s) => s.tick);
   const last = useStore((s) => s.takes.find((t) => t.kind === 'breath'));
   const bars = RUNGS[rung];
-  const lines = cycle(verse, bars);
+  const lines = cycle(song?.lines ?? [], bars);
   const lastBreath = last?.breaths[0];
 
   return (
     <RunScreen
       key={`${rung}-${tempo.beatId}-${tempo.bpm}-${tick}`}
       tempoKey="free"
-      kicker="Level 4"
+      kicker={song?.title ?? 'Level 4'}
       lines={lines}
       config={{
         kind: 'breath',

@@ -75,11 +75,11 @@ export function sameWord(a: string, b: string): boolean {
 
 export type Rhymes = { perfect: string[]; double: string[]; vowel: string[] };
 
-export function findRhymes(phrase: string, limit = 80): Rhymes {
+export function findRhymes(phrase: string, limit = 80, blocked: Set<string> = new Set()): Rhymes {
   const target = analyzePhrase(phrase, analyzeWord);
   if (!target || !target.vowels) return { perfect: [], double: [], vowel: [] };
   const { words, byKey, byVowels } = load();
-  const keep = (a: Analysis) => !sameWord(a.word, target.word);
+  const keep = (a: Analysis) => !sameWord(a.word, target.word) && !blocked.has(a.word);
   const perfect = (byKey.get(target.key) ?? []).map((i) => words[i]).filter(keep);
   const double = target.prev ? perfect.filter((a) => a.prev === target.prev) : [];
   const vowel = (byVowels.get(target.vowels) ?? []).map((i) => words[i]).filter((a) => a.word.length > 2 && keep(a) && a.key !== target.key);
@@ -97,11 +97,12 @@ function distinct(list: Analysis[], limit: number): string[] {
 
 export type Verdict = 'rhyme' | 'double' | 'used' | 'same' | 'unknown' | 'miss';
 
-export function judge(target: string, typed: string, used: string[]): Verdict {
+export function judge(target: string, typed: string, used: string[], blocked: Set<string> = new Set()): Verdict {
   const word = typed.trim().toLowerCase();
   if (used.includes(word)) return 'used';
   if (sameWord(word, target)) return 'same';
   if (!isWord(word)) return 'unknown';
+  if (blocked.has(word)) return 'miss';
   const a = analyzeWord(word);
   const t = analyzeWord(target);
   if (a.key !== t.key) return 'miss';

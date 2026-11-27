@@ -1,13 +1,12 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Chip, Header } from '@/components/ui';
-import { beatById } from '@/audio/beats';
-import { FREE_TEMPO } from '@/data/free';
-import { update, useStore } from '@/store/store';
+import { Header, RoundButton } from '@/components/ui';
+import { practiceSong } from '@/data/songs';
+import { updateSong, useStore } from '@/store/store';
 import { color, font } from '@/theme';
 
 const adlibs = ["Let's go!", 'Uh!', 'Yeah!', 'Ha!'];
@@ -15,47 +14,35 @@ const adlibs = ["Let's go!", 'Uh!', 'Yeah!', 'Ha!'];
 export default function Verse() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const verse = useStore((s) => s.verse);
-  const tempo = useStore((s) => s.tempo.free) ?? FREE_TEMPO;
+  const params = useLocalSearchParams<{ song?: string }>();
+  const songs = useStore((s) => s.songs);
+  const song = practiceSong(songs, params.song);
   const allTakes = useStore((s) => s.takes);
-  const takes = allTakes.filter((t) => t.kind === 'verse');
+  const takes = allTakes.filter((t) => t.kind === 'verse' && t.refId === song?.id);
   const [active, setActive] = useState(0);
 
-  const setLine = (i: number, text: string) => update({ verse: verse.map((l, j) => (j === i ? text : l)) });
-  const addAdlib = (a: string) => setLine(active, `${verse[active].replace(/\s*\([^)]*\)$/, '')} (${a})`);
+  if (!song) return <Redirect href="/songs" />;
+
+  const lines = song.lines.map((l, i) => ({ text: l.trim(), i })).filter((l) => l.text);
+  const addAdlib = (a: string) =>
+    updateSong(song.id, (s) => ({ lines: s.lines.map((l, i) => (i === active ? `${l.replace(/\s*\([^)]*\)$/, '')} (${a})` : l)) }));
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
       <Header
         onBack={() => router.back()}
         kicker="Level 5"
-        title="Mijn eerste verse"
-        right={
-          <Chip
-            label={`${beatById(tempo.beatId).name} · ${tempo.bpm}`}
-            onPress={() => router.push({ pathname: '/beats', params: { key: 'free' } })}
-          />
-        }
+        title={song.title}
+        right={<RoundButton icon="note" label="Tekst bewerken" onPress={() => router.push(`/song/${song.id}`)} />}
       />
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.lines}>
-          {verse.map((line, i) => {
-            const on = i === active;
-            return (
-              <View key={i} style={[styles.line, on && styles.lineOn]}>
-                <Text style={styles.lineNo}>{i + 1}</Text>
-                <TextInput
-                  value={line}
-                  onChangeText={(t) => setLine(i, t)}
-                  onFocus={() => setActive(i)}
-                  placeholder="Schrijf een regel"
-                  placeholderTextColor={color.faint}
-                  multiline
-                  style={styles.input}
-                />
-              </View>
-            );
-          })}
+          {lines.map(({ text, i }, n) => (
+            <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: i === active }} onPress={() => setActive(i)} style={[styles.line, i === active && styles.lineOn]}>
+              <Text style={styles.lineNo}>{n + 1}</Text>
+              <Text style={styles.lineText}>{text}</Text>
+            </Pressable>
+          ))}
         </View>
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Ad-libs</Text>
@@ -76,7 +63,7 @@ export default function Verse() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Neem op"
-          onPress={() => router.push({ pathname: '/rap', params: { mode: 'verse' } })}
+          onPress={() => router.push({ pathname: '/rap', params: { mode: 'verse', id: song.id } })}
           style={({ pressed }) => [styles.rec, pressed && { opacity: 0.85 }]}
         >
           <Icon name="mic" size={32} color={color.bg} />
@@ -89,7 +76,7 @@ export default function Verse() {
           )}
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -100,7 +87,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: color.card },
   lineOn: { borderColor: color.lime },
   lineNo: { width: 14, fontFamily: font.bold, fontSize: 12, lineHeight: 20, color: color.faint },
-  input: { flex: 1, padding: 0, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: color.text },
+  lineText: { flex: 1, fontFamily: font.medium, fontSize: 15, lineHeight: 20, color: color.text },
   section: { gap: 10 },
   sectionTitle: { fontFamily: font.semibold, fontSize: 15, color: color.muted },
   adlibs: { flexDirection: 'row', gap: 8 },

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { byAlbum, latestSong, newSong, type Song, toggleWord } from './songs';
+import { byAlbum, latestSong, newSong, practiceSong, type Song, starterSong, toggleWord } from './songs';
 
 const song = (title: string, album: string, updated: string): Song => ({ id: title, title, album, lines: [], bank: [], updated });
 
@@ -20,6 +20,28 @@ describe('latestSong', () => {
   test('finds the song edited last', () => {
     expect(latestSong([song('a', '', '1'), song('b', '', '2')])?.title).toBe('b');
     expect(latestSong([])).toBeUndefined();
+  });
+});
+
+describe('practiceSong', () => {
+  const empty = song('leeg', '', '9');
+  const full = { ...song('vol', '', '1'), lines: ['ik zie de nacht'] };
+
+  test('takes the asked song', () => {
+    expect(practiceSong([empty, full], 'leeg')?.title).toBe('leeg');
+  });
+
+  test('skips songs without text when no song is asked', () => {
+    expect(practiceSong([empty, full])?.title).toBe('vol');
+    expect(practiceSong([empty])?.title).toBe('leeg');
+    expect(practiceSong([])).toBeUndefined();
+  });
+});
+
+describe('starterSong', () => {
+  test('keeps the old verse id so old takes still find it', () => {
+    expect(starterSong(['a']).id).toBe('verse');
+    expect(starterSong().lines).toHaveLength(8);
   });
 });
 

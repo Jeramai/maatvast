@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Header, Segmented, ToggleRow } from '@/components/ui';
@@ -15,6 +15,12 @@ export default function Settings() {
   const quiet = useStore((s) => s.quiet);
   const goalMin = useStore((s) => s.goalMin);
   const tick = useStore((s) => s.tick);
+  const noRhyme = useStore((s) => s.noRhyme);
+  const restore = () =>
+    Alert.alert('Alle rijmen herstellen?', undefined, [
+      { text: 'Annuleer', style: 'cancel' },
+      { text: 'Herstel', onPress: () => update({ noRhyme: [] }) },
+    ]);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
@@ -50,6 +56,17 @@ export default function Settings() {
           </View>
           <ToggleRow label="Stille modus" value={quiet} onChange={(v) => update({ quiet: v })} />
           <ToggleRow label="Metronoom-tik" value={tick} onChange={(v) => update({ tick: v })} />
+          {noRhyme.length > 0 && (
+            <View style={styles.row}>
+              <View>
+                <Text style={styles.rowLabel}>Geen rijm</Text>
+                <Text style={styles.rowMeta}>{noRhyme.length === 1 ? '1 paar' : `${noRhyme.length} paren`}</Text>
+              </View>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={restore}>
+                <Text style={styles.link}>Herstel</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Bronnen</Text>

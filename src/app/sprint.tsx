@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Header } from '@/components/ui';
+import { blockedFor } from '@/data/blocks';
 import { lastWord } from '@/data/syllables';
 import { findRhymes, judge, sprintWord, type Verdict } from '@/data/words';
-import { addSprint } from '@/store/store';
+import { addSprint, markNoRhyme, useStore } from '@/store/store';
 import { color, font } from '@/theme';
 
 const SECONDS = 60;
@@ -27,6 +28,8 @@ export default function Sprint() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [word, setWord] = useState(() => sprintWord());
+  const noRhyme = useStore((s) => s.noRhyme);
+  const blocked = blockedFor(noRhyme, word);
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [found, setFound] = useState<Found[]>([]);
   const [text, setText] = useState('');
@@ -67,7 +70,7 @@ export default function Sprint() {
   const submit = () => {
     const typed = lastWord(text);
     if (!typed) return;
-    const v = judge(word, typed, found.map((f) => f.word));
+    const v = judge(word, typed, found.map((f) => f.word), blocked);
     setVerdict(v);
     setText('');
     if (v !== 'rhyme' && v !== 'double') return;
@@ -77,7 +80,7 @@ export default function Sprint() {
   };
 
   const good = verdict === 'rhyme' || verdict === 'double';
-  const missed = phase === 'done' ? findRhymes(word, MISSED + found.length).perfect.filter((w) => !found.some((f) => f.word === w)).slice(0, MISSED) : [];
+  const missed = phase === 'done' ? findRhymes(word, MISSED + found.length, blocked).perfect.filter((w) => !found.some((f) => f.word === w)).slice(0, MISSED) : [];
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
@@ -130,7 +133,16 @@ export default function Sprint() {
               <Text style={styles.sectionTitle}>Gemist</Text>
               <View style={styles.words}>
                 {missed.map((w) => (
-                  <Text key={w} style={[styles.word, styles.missed]}>
+                  <Text
+                    key={w}
+                    onLongPress={() =>
+                      Alert.alert(w, undefined, [
+                        { text: 'Annuleer', style: 'cancel' },
+                        { text: 'Rijmt niet', style: 'destructive', onPress: () => markNoRhyme(word, w) },
+                      ])
+                    }
+                    style={[styles.word, styles.missed]}
+                  >
                     {w}
                   </Text>
                 ))}

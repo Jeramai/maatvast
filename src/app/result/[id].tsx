@@ -10,7 +10,7 @@ import { charColor, color, font } from '@/theme';
 const again: Record<TakeKind, (t: Take) => Href> = {
   drill: (t) => `/drill/${t.refId}`,
   rhyme: (t) => ({ pathname: '/rap', params: { mode: 'song', id: t.refId } }),
-  verse: () => ({ pathname: '/rap', params: { mode: 'verse' } }),
+  verse: (t) => ({ pathname: '/rap', params: { mode: 'verse', id: t.refId } }),
   breath: () => '/breath',
 };
 
