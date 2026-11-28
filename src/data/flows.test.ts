@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { FLOW_BARS, fitLine, flowBars, flowLines, flows } from './flows';
+import { FLOW_BARS, SWITCH_BARS, fitLine, flowBars, flowById, flowLines, flowSpeed, flowTake, flows, speedGoal, switchBars, switchMissing, switchTitle, switches } from './flows';
 
 describe('flows', () => {
   test('every example fits its own pattern', () => {
@@ -47,5 +47,53 @@ describe('flowBars', () => {
     expect(bars).toHaveLength(FLOW_BARS);
     expect(new Set(bars.map((b) => b.text))).toEqual(new Set(['Ik kom binnen, zet het neer']));
     expect(flowBars(['te kort'], flows[0])).toEqual([]);
+  });
+});
+
+describe('switches', () => {
+  const examples = (f: { example: string }) => [f.example];
+  const onlyFirst = (f: { id: string; example: string }) => (f.id === switches[0].parts[0] ? [f.example] : []);
+
+  test('every part is a known pattern', () => {
+    switches.forEach((s) => s.parts.forEach((id) => expect(flowById(id)).toBeDefined()));
+  });
+
+  test('plays four bars of the first pattern, then four of the second', () => {
+    const [a, b] = switches[0].parts.map((id) => flowById(id)?.example);
+    const bars = switchBars(switches[0], examples);
+    expect(bars.map((x) => x.text)).toEqual([...Array(SWITCH_BARS).fill(a), ...Array(SWITCH_BARS).fill(b)]);
+  });
+
+  test('waits for a line in both patterns', () => {
+    expect(switchBars(switches[0], onlyFirst)).toEqual([]);
+    expect(switchMissing(switches[0], onlyFirst)?.id).toBe(switches[0].parts[1]);
+    expect(switchMissing(switches[0], examples)).toBeUndefined();
+  });
+
+  test('names both patterns in order', () => {
+    expect(switchTitle(switches[0])).toBe('Recht op de tel > Na de tel');
+  });
+});
+
+describe('speedGoal', () => {
+  test('uses the pattern speed, or the mean of a switch', () => {
+    expect(speedGoal('flow-recht')).toBe(flowSpeed(flows[0]));
+    expect(speedGoal('switch-recht-na')).toBe((flowSpeed(flows[0]) + flowSpeed(flows[1])) / 2);
+    expect(speedGoal('nope')).toBeUndefined();
+  });
+});
+
+describe('flowTake', () => {
+  const examples = (f: { example: string }) => [f.example];
+
+  test('resolves a pattern, a switch, or nothing', () => {
+    expect(flowTake('flow-recht', examples)?.bars).toHaveLength(FLOW_BARS);
+    expect(flowTake('switch-recht-na', examples)?.parts.map((f) => f.id)).toEqual(['flow-recht', 'flow-na']);
+    expect(flowTake('nope', examples)).toBeUndefined();
+  });
+
+  test('names the pattern that still needs a line', () => {
+    expect(flowTake('flow-recht', () => [])?.missing?.id).toBe('flow-recht');
+    expect(flowTake('switch-recht-na', () => [])?.missing?.id).toBe('flow-recht');
   });
 });

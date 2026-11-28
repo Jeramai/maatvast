@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TakePlayer } from '@/components/take-player';
 import { Button, Header, StatBoxes, Tip } from '@/components/ui';
-import { flowById, flowSpeed } from '@/data/flows';
+import { speedGoal } from '@/data/flows';
 import { type Take, type TakeKind, useStore } from '@/store/store';
 import { charColor, color, font } from '@/theme';
 
@@ -13,15 +13,10 @@ const again: Record<TakeKind, (t: Take) => Href> = {
   rhyme: (t) => ({ pathname: '/rap', params: { mode: 'song', id: t.refId } }),
   verse: (t) => ({ pathname: '/rap', params: { mode: 'verse', id: t.refId } }),
   breath: () => '/breath',
-  flow: (t) => `/flow/${t.refId}`,
+  flow: (t) => `/flow-rap/${t.refId}`,
 };
 
 const decimal = (n: number) => n.toFixed(1).replace('.', ',');
-
-function flowGoal(id: string): number | undefined {
-  const flow = flowById(id);
-  return flow && flowSpeed(flow);
-}
 
 function Speed({ speed, goal }: { speed: number; goal?: number }) {
   return (
@@ -49,7 +44,7 @@ export default function Result() {
           <Text style={styles.pct}>{take.pct}%</Text>
           <Text style={styles.pctLabel}>raak</Text>
         </View>
-        {take.speed !== undefined && <Speed speed={take.speed} goal={take.kind === 'flow' ? flowGoal(take.refId) : undefined} />}
+        {take.speed !== undefined && <Speed speed={take.speed} goal={take.kind === 'flow' ? speedGoal(take.refId) : undefined} />}
         <StatBoxes hit={take.hit} early={take.early} late={take.late} />
         <View style={styles.grid}>
           {take.rows.map((row, i) => (

@@ -34,13 +34,72 @@ export function fitLine(line: string, flow: Flow): Bar | null {
 }
 
 /** The lines that fit, repeated to fill the take. */
-export function flowBars(lines: string[], flow: Flow): Bar[] {
+export function flowBars(lines: string[], flow: Flow, count = FLOW_BARS): Bar[] {
   const bars = lines.flatMap((l) => fitLine(l, flow) ?? []);
   if (bars.length === 0) return [];
-  return Array.from({ length: FLOW_BARS }, (_, i) => bars[i % bars.length]);
+  return Array.from({ length: count }, (_, i) => bars[i % bars.length]);
 }
 
 /** Syllables per beat the pattern asks for. */
 export function flowSpeed(flow: Flow): number {
   return flow.slots.length / 4;
+}
+
+export type Switch = { id: string; parts: [string, string] };
+
+export const SWITCH_BARS = 4;
+
+export const switches: Switch[] = [
+  { id: 'switch-recht-na', parts: ['flow-recht', 'flow-na'] },
+  { id: 'switch-stop-rennen', parts: ['flow-stop', 'flow-rennen'] },
+  { id: 'switch-drie-recht', parts: ['flow-drie', 'flow-recht'] },
+];
+
+export function switchById(id: string): Switch | undefined {
+  return switches.find((s) => s.id === id);
+}
+
+export function switchFlows(s: Switch): Flow[] {
+  return s.parts.flatMap((id) => flowById(id) ?? []);
+}
+
+export function switchTitle(s: Switch): string {
+  return switchFlows(s)
+    .map((f) => f.title)
+    .join(' > ');
+}
+
+/** Four bars of each pattern in a row; empty when a pattern has no line that fits yet. */
+export function switchBars(s: Switch, linesOf: (flow: Flow) => string[]): Bar[] {
+  const parts = switchFlows(s).map((f) => flowBars(linesOf(f), f, SWITCH_BARS));
+  return parts.some((p) => p.length === 0) ? [] : parts.flat();
+}
+
+/** The first pattern of a switch that still needs a line that fits. */
+export function switchMissing(s: Switch, linesOf: (flow: Flow) => string[]): Flow | undefined {
+  return switchFlows(s).find((f) => flowBars(linesOf(f), f).length === 0);
+}
+
+/** Target speed of a pattern, or the mean of the two patterns of a switch. */
+export function speedGoal(id: string): number | undefined {
+  const flow = flowById(id);
+  if (flow) return flowSpeed(flow);
+  const swap = switchById(id);
+  if (!swap) return undefined;
+  const parts = switchFlows(swap);
+  return parts.reduce((n, f) => n + flowSpeed(f), 0) / parts.length;
+}
+
+export type FlowTake = { title: string; bars: Bar[]; parts: Flow[]; missing?: Flow };
+
+/** What to rap for a pattern or switch id; missing names the pattern that needs a line first. */
+export function flowTake(id: string, linesOf: (flow: Flow) => string[]): FlowTake | undefined {
+  const flow = flowById(id);
+  if (flow) {
+    const bars = flowBars(linesOf(flow), flow);
+    return { title: flow.title, bars, parts: [flow], missing: bars.length === 0 ? flow : undefined };
+  }
+  const swap = switchById(id);
+  if (!swap) return undefined;
+  return { title: switchTitle(swap), bars: switchBars(swap, linesOf), parts: switchFlows(swap), missing: switchMissing(swap, linesOf) };
 }
