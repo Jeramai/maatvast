@@ -55,6 +55,13 @@ function loopHits(b: Backing): { key: string; hits: Hit[] } {
   return { key: `${beat.id}:${b.bpm}:${b.tick}`, hits };
 }
 
+/** The beat with clicks on top, so the groove is already there before the first scored bar. */
+function countInHits(b: Backing): { key: string; hits: Hit[] } {
+  if (b.clicksOnly) return { key: `clicks:${b.bpm}`, hits: clickHits() };
+  const beat = beatById(b.beatId);
+  return { key: `count:${beat.id}:${b.bpm}`, hits: [...beat.hits, ...clickHits()] };
+}
+
 export type Scheduled = { start: number; end: number; stop: () => void };
 
 /** Schedules the count-in at `at` and the loop right after it. */
@@ -67,7 +74,8 @@ export function playBacking(b: Backing, at: number): Scheduled {
   if (b.muted) return { start, end, stop: () => {} };
   if (b.countIn) {
     const count = ctx.createBufferSource();
-    count.buffer = barBuffer(`clicks:${b.bpm}`, clickHits(), b.bpm);
+    const intro = countInHits(b);
+    count.buffer = barBuffer(intro.key, intro.hits, b.bpm);
     count.connect(ctx.destination);
     count.start(at);
     sources.push(count);
