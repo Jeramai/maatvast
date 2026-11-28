@@ -1,56 +1,54 @@
-# Welcome to your Expo app 👋
+# Maatvast
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A rap flow trainer for Dutch. Maatvast plays a beat, listens to your voice (or your taps) and scores every syllable against the 16th-note grid: hit, early, late or off.
 
-## Get started
+The app is in Dutch and built for Android. iOS should build, but is not tested.
 
-1. Install dependencies
+## What is in it
 
-   ```bash
-   npm install
-   ```
+- **Levels 1 and 2:** beat feel and pocket drills, from clapping on 2 and 4 to sixteenth notes and double time.
+- **Level 3:** rhymes. Rijmsprint (find as many rhymes as you can in 60 seconds), a rhyme map for your own lines, and Rijmbaan, a silent rhyme and timing game.
+- **Level 4:** flow patterns. Write lines that fit a pattern, rap them, switch between two patterns, and land ad-libs in the gaps.
+- **Level 5:** breath ladder, for longer runs without a pause.
+- **Level 6:** verse studio for your own songs.
+- **Words:** long-press any word for its meaning; new words come back in a review.
 
-2. Start the app
+Every take is saved with a per-bar grid of your timing, and voice takes can be played back over the beat. A short check measures the delay of your headphones and screen before the first take.
 
-   ```bash
-   npx expo start
-   ```
+## Run it
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Requires [Bun](https://bun.sh), Node and the Android SDK.
 
 ```bash
-npm run reset-project
+bun install
+bunx expo run:android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Release APK:
 
-### Other setup steps
+```bash
+bunx expo prebuild -p android
+cd android && ./gradlew assembleRelease
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Checks
 
-## Learn more
+```bash
+bun test
+bunx tsc --noEmit
+bunx expo lint
+bunx expo-doctor
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Word data
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+`src/data/words-nl.json` and `src/data/meanings-nl.json` are generated. To rebuild them, download the sources listed in [LICENSE-DATA.md](LICENSE-DATA.md) and run:
 
-## Join the community
+```bash
+bun scripts/build-words.ts nl_50k.txt wordlist.txt nl-extract.jsonl.gz
+bun scripts/build-meanings.ts nl-extract.jsonl.gz
+```
 
-Join our community of developers creating universal apps.
+## License
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Code: [MIT](LICENSE). Word data: [CC BY-SA 4.0](LICENSE-DATA.md).
