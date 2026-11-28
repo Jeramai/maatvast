@@ -41,7 +41,7 @@ export default function FlowEditor() {
           right={<Chip icon="headphones" label={`${tempo.bpm} BPM`} onPress={() => router.push({ pathname: '/beats', params: { key: flow.id } })} />}
         />
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <FlowGrid slots={flow.slots} syllables={splitLine(lines[active]).map((p) => p.text)} />
+          <FlowGrid flow={flow} syllables={splitLine(lines[active]).map((p) => p.text)} />
           <View style={styles.lines}>
             {lines.map((line, i) => {
               const count = splitLine(line).length;

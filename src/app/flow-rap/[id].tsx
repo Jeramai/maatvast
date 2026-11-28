@@ -45,7 +45,7 @@ export default function FlowRap() {
                       <Text numberOfLines={1} style={[styles.partTitle, i === now && line >= 0 && { color: color.lime }]}>
                         {f.title}
                       </Text>
-                      <FlowStrip slots={f.slots} />
+                      <FlowStrip flow={f} />
                     </View>
                   ))}
                 </View>

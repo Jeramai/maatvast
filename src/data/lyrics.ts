@@ -3,6 +3,8 @@ export type Syllable = {
   step: number;
   wordEnd: boolean;
   adlib: boolean;
+  /** An ad-lib the drill scores, on its own step. */
+  cue?: boolean;
 };
 
 export type Bar = {
@@ -41,5 +43,5 @@ export function parseBar(source: string): Bar {
 }
 
 export function scoredSyllables(bar: Bar): Syllable[] {
-  return bar.syllables.filter((s) => !s.adlib);
+  return bar.syllables.filter((s) => !s.adlib || s.cue);
 }

@@ -1,7 +1,9 @@
 import type { Bar } from './lyrics';
 import { splitLine } from './syllables';
 
-export type Flow = { id: string; title: string; slots: number[]; example: string };
+export type Adlib = { step: number; text: string };
+
+export type Flow = { id: string; title: string; slots: number[]; example: string; adlibs?: Adlib[] };
 
 export const FLOW_LINES = 4;
 export const FLOW_TEMPO = { beatId: 'bounce', bpm: 140 };
@@ -13,6 +15,16 @@ export const flows: Flow[] = [
   { id: 'flow-recht', title: 'Recht op de tel', slots: [0, 2, 4, 6, 8, 10, 12], example: 'Ik kom binnen, zet het neer' },
   { id: 'flow-na', title: 'Na de tel', slots: [2, 3, 4, 6, 7, 8, 10, 11, 12], example: 'Ik ben snel, ik ben scherp, op de tel' },
   { id: 'flow-stop', title: 'Stop en ga', slots: [...range(0, 4), ...range(8, 12)], example: 'Kijk naar mij, ik ben er, ja ik blijf hier' },
+  {
+    id: 'flow-adlib',
+    title: 'Ad-lib in het gat',
+    slots: [...range(0, 4), ...range(8, 12)],
+    adlibs: [
+      { step: 6, text: 'uh' },
+      { step: 14, text: 'ha' },
+    ],
+    example: 'Ze praten heel veel, ik doe het gewoon',
+  },
   { id: 'flow-drie', title: 'Drie keer drie', slots: [0, 1, 2, 4, 5, 6, 8, 9, 10, 12], example: 'Alles goed, alles rond, alles klaar, check' },
   { id: 'flow-rennen', title: 'Doorrennen', slots: range(0, 12), example: 'Ik ga sneller dan de rest en ik ben op de maat' },
 ];
@@ -30,7 +42,9 @@ export function flowLines(saved: string[] | undefined, flow: Flow): string[] {
 export function fitLine(line: string, flow: Flow): Bar | null {
   const pieces = splitLine(line);
   if (pieces.length !== flow.slots.length) return null;
-  return { text: line.trim(), syllables: pieces.map((p, i) => ({ text: p.text, step: flow.slots[i], wordEnd: p.wordEnd, adlib: false })) };
+  const words = pieces.map((p, i) => ({ text: p.text, step: flow.slots[i], wordEnd: p.wordEnd, adlib: false }));
+  const adlibs = (flow.adlibs ?? []).map((a) => ({ text: a.text, step: a.step, wordEnd: true, adlib: true, cue: true }));
+  return { text: line.trim(), syllables: [...words, ...adlibs].sort((a, b) => a.step - b.step) };
 }
 
 /** The lines that fit, repeated to fill the take. */
@@ -42,7 +56,7 @@ export function flowBars(lines: string[], flow: Flow, count = FLOW_BARS): Bar[] 
 
 /** Syllables per beat the pattern asks for. */
 export function flowSpeed(flow: Flow): number {
-  return flow.slots.length / 4;
+  return (flow.slots.length + (flow.adlibs?.length ?? 0)) / 4;
 }
 
 export type Switch = { id: string; parts: [string, string] };

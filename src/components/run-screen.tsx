@@ -118,8 +118,8 @@ export function RunScreen({ config, lines, tempoKey, kicker, top }: Props) {
           {lyric ? (
             <View style={styles.chips}>
               {lyric.syllables.map((s, i) => {
-                const index = firstIndex + scoredSyllables(lyric).indexOf(s);
-                const mark = s.adlib ? undefined : run.live.marks[index];
+                const at = scoredSyllables(lyric).indexOf(s);
+                const mark = at < 0 ? undefined : run.live.marks[firstIndex + at];
                 const current = running && !counting && s.step === step;
                 const passed = running && !counting && s.step < step;
                 const tone = mark ? markColor[mark] : undefined;

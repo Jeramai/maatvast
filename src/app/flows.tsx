@@ -31,7 +31,7 @@ export default function Flows() {
               {best[f.id] !== undefined && <Text style={[styles.score, passed(best, f.id) && { color: color.lime }]}>{best[f.id]}%</Text>}
               <Icon name="next" size={18} color={color.muted} />
             </View>
-            <FlowStrip slots={f.slots} />
+            <FlowStrip flow={f} />
           </Pressable>
         ))}
         <Text style={styles.section}>Wissel</Text>
@@ -54,7 +54,7 @@ export default function Flows() {
               </View>
               <View style={styles.strips}>
                 {switchFlows(s).map((f) => (
-                  <FlowStrip key={f.id} slots={f.slots} />
+                  <FlowStrip key={f.id} flow={f} />
                 ))}
               </View>
             </Pressable>

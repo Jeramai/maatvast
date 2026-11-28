@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { FLOW_BARS, SWITCH_BARS, fitLine, flowBars, flowById, flowLines, flowSpeed, flowTake, flows, speedGoal, switchBars, switchMissing, switchTitle, switches } from './flows';
+import { scoredSyllables } from './lyrics';
 
 describe('flows', () => {
   test('every example fits its own pattern', () => {
@@ -95,5 +96,23 @@ describe('flowTake', () => {
   test('names the pattern that still needs a line', () => {
     expect(flowTake('flow-recht', () => [])?.missing?.id).toBe('flow-recht');
     expect(flowTake('switch-recht-na', () => [])?.missing?.id).toBe('flow-recht');
+  });
+});
+
+describe('ad-lib cues', () => {
+  const flow = flowById('flow-adlib');
+
+  test('sit in the gaps and count as scored syllables', () => {
+    const bar = flow && fitLine(flow.example, flow);
+    expect(bar?.syllables.filter((x) => x.cue).map((x) => [x.text, x.step])).toEqual([
+      ['uh', 6],
+      ['ha', 14],
+    ]);
+    expect(bar && scoredSyllables(bar)).toHaveLength(12);
+    expect(bar?.text).toBe(flow?.example);
+  });
+
+  test('raise the target speed', () => {
+    expect(flow && flowSpeed(flow)).toBe(3);
   });
 });
