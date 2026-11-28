@@ -15,11 +15,12 @@ import { color, font } from '@/theme';
 const SECONDS = 60;
 const MISSED = 12;
 
-type Found = { word: string; double: boolean };
+type Found = { word: string; verdict: 'rhyme' | 'double' | 'near' };
 
 const verdictText: Record<Verdict, string> = {
   rhyme: 'Raak',
   double: 'Dubbel rijm',
+  near: 'Bijna-rijm',
   used: 'Al gehad',
   same: 'Zelfde woord',
   unknown: 'Ken ik niet',
@@ -77,13 +78,13 @@ export default function Sprint() {
     const v = judge(word, typed, found.map((f) => f.word), blocked);
     setVerdict(v);
     setText('');
-    if (v !== 'rhyme' && v !== 'double') return;
-    const list = [{ word: typed, double: v === 'double' }, ...found];
+    if (v !== 'rhyme' && v !== 'double' && v !== 'near') return;
+    const list = [{ word: typed, verdict: v }, ...found];
     foundRef.current = list;
     setFound(list);
   };
 
-  const good = verdict === 'rhyme' || verdict === 'double';
+  const good = verdict === 'rhyme' || verdict === 'double' || verdict === 'near';
   const missed = phase === 'done' ? findRhymes(word, MISSED + found.length, blocked).perfect.filter((w) => !found.some((f) => f.word === w)).slice(0, MISSED) : [];
 
   return (
@@ -125,7 +126,7 @@ export default function Sprint() {
           {found.length > 0 && (
             <View style={styles.words}>
               {found.map((f) => (
-                <Text key={f.word} onLongPress={() => sheet(f.word)} style={[styles.word, f.double && styles.double]}>
+                <Text key={f.word} onLongPress={() => sheet(f.word)} style={[styles.word, f.verdict === 'double' && styles.double, f.verdict === 'near' && styles.near]}>
                   {f.word}
                 </Text>
               ))}
@@ -185,6 +186,7 @@ const styles = StyleSheet.create({
   words: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   word: { height: 40, lineHeight: 40, paddingHorizontal: 14, borderRadius: 20, overflow: 'hidden', backgroundColor: color.card, fontFamily: font.semibold, fontSize: 16, color: color.text },
   double: { color: color.bg, backgroundColor: color.lime },
+  near: { color: color.muted, backgroundColor: 'transparent', borderWidth: 1, borderColor: color.outline },
   missed: { backgroundColor: 'transparent', borderWidth: 1, borderColor: color.outline, color: color.muted },
   actions: { flexDirection: 'row', gap: 12 },
   action: { flex: 1 },

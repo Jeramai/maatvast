@@ -41,6 +41,18 @@ describe('judge', () => {
     expect(judge('blik', 'ik', [])).toBe('rhyme');
   });
 
+  test('accepts a near rhyme with one sound different', () => {
+    expect(judge('jongen', 'dronken', [])).toBe('near');
+    expect(judge('jongen', 'zonder', [])).toBe('miss');
+    expect(judge('jongen', 'wonen', [])).toBe('miss');
+  });
+
+  test('accepts the same full last syllable when the stress differs', () => {
+    expect(judge('verklaart', 'spanjaard', [])).toBe('near');
+    expect(judge('spanjaard', 'paard', [])).toBe('near');
+    expect(judge('lopen', 'jongen', [])).toBe('miss');
+  });
+
   test('marks a rhyme over two syllables', () => {
     expect(judge('moment', 'procent', [])).toBe('double');
   });

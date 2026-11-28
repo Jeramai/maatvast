@@ -95,7 +95,30 @@ function distinct(list: Analysis[], limit: number): string[] {
   return out;
 }
 
-export type Verdict = 'rhyme' | 'double' | 'used' | 'same' | 'unknown' | 'miss';
+export type Verdict = 'rhyme' | 'double' | 'near' | 'used' | 'same' | 'unknown' | 'miss';
+
+/** True when one sound is changed, added or removed. */
+function oneApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+/** The last full syllable from its vowel on; null when that vowel is a weak e. */
+function lastSyllable(a: Analysis): string | null {
+  const vowel = a.vowels.split('.').at(-1);
+  if (!vowel || vowel === '@') return null;
+  return a.key.slice(a.key.lastIndexOf(vowel));
+}
+
+/** One sound apart with the same vowels (jongen, dronken), or the same full last syllable (spanjaard, verklaart). */
+export function nearRhyme(a: Analysis, b: Analysis): boolean {
+  if (a.vowels === b.vowels && a.key.at(-1) === b.key.at(-1) && oneApart(a.key, b.key)) return true;
+  const end = lastSyllable(a);
+  return end !== null && end === lastSyllable(b);
+}
 
 export function judge(target: string, typed: string, used: string[], blocked: Set<string> = new Set()): Verdict {
   const word = typed.trim().toLowerCase();
@@ -105,7 +128,7 @@ export function judge(target: string, typed: string, used: string[], blocked: Se
   if (blocked.has(word)) return 'miss';
   const a = analyzeWord(word);
   const t = analyzeWord(target);
-  if (a.key !== t.key) return 'miss';
+  if (a.key !== t.key) return nearRhyme(a, t) ? 'near' : 'miss';
   return t.prev && a.prev === t.prev ? 'double' : 'rhyme';
 }
 
