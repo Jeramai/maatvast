@@ -63,3 +63,18 @@ export function breaths(onsets: number[], grid: Grid, minGap = 0.4): number[] {
 export function calibrate(onsets: number[], clicks: number[]): number[] {
   return matchOnsets(clicks, onsets, 0.3).filter((d): d is number => d !== null && d > -0.05);
 }
+
+export function scoreTake(lyrics: Bar[] | null, onsets: number[], grid: Grid, bars: number): DrillScore {
+  return lyrics ? scoreDrill(lyrics, onsets, grid) : scoreFree(onsets, grid, bars);
+}
+
+export type LiveCounts = { marks: Record<number, Mark>; hit: number; early: number; late: number };
+
+/** The counts shown during a take; syllables still ahead stay unmarked instead of missed. */
+export function liveCounts(score: DrillScore): LiveCounts {
+  const marks: Record<number, Mark> = {};
+  score.marks.forEach((m, i) => {
+    if (m.mark !== 'miss') marks[i] = m.mark;
+  });
+  return { marks, hit: score.tally.hit, early: score.tally.early, late: score.tally.late };
+}

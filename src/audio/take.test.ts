@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
 import { drillById, drills, sessionBars } from '@/data/drills';
+import { flowBars, flows } from '@/data/flows';
 
-import { breaths, calibrate, scoreDrill, scoreFree, stepSeconds, syllableTimes } from './take';
+import { breaths, calibrate, liveCounts, scoreDrill, scoreFree, scoreTake, stepSeconds, syllableTimes } from './take';
 
 const grid = { start: 2, bpm: 120 };
 
@@ -65,5 +66,19 @@ describe('drill lyrics', () => {
       const onSnare = d.lines.every((l) => l.syllables.some((s) => s.step === 4 || s.step === 12));
       expect(onSnare).toBe(true);
     }
+  });
+});
+
+describe('liveCounts', () => {
+  test('keeps the onset nearest to a syllable, not the first one', () => {
+    const bars = flowBars([flows[0].example], flows[0]);
+    const grid = { start: 1, bpm: 140 };
+    const at = syllableTimes(bars, grid)[1].time;
+    expect(liveCounts(scoreTake(bars, [at - 0.047, at + 0.003], grid, bars.length))).toEqual({ marks: { 1: 'hit' }, hit: 1, early: 0, late: 0 });
+  });
+
+  test('leaves syllables ahead unmarked', () => {
+    const bars = flowBars([flows[0].example], flows[0]);
+    expect(liveCounts(scoreTake(bars, [], { start: 1, bpm: 140 }, bars.length)).marks).toEqual({});
   });
 });

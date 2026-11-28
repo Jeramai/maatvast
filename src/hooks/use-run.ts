@@ -3,8 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { audio, type Backing, headphonesConnected, micAllowed, Session } from '@/audio/engine';
 import { breathTip, rows, tipFor } from '@/audio/feedback';
-import { type Mark, markFor, timing } from '@/audio/scoring';
-import { breaths, scoreDrill, scoreFree, stepSeconds, syllableTimes } from '@/audio/take';
+import { breaths, type LiveCounts, liveCounts, scoreTake, stepSeconds } from '@/audio/take';
 import { RUNGS } from '@/data/free';
 import type { Bar } from '@/data/lyrics';
 import { addTake, getState, type TakeKind, update } from '@/store/store';
@@ -21,24 +20,16 @@ export type RunConfig = {
 
 export type Phase = 'idle' | 'running' | 'saving' | 'denied' | 'noHeadphones';
 
-type Live = { marks: Record<number, Mark>; hit: number; early: number; late: number };
-
-const emptyLive: Live = { marks: {}, hit: 0, early: 0, late: 0 };
-
-function bump(live: Live, mark: Mark): Live {
-  if (mark === 'miss') return live;
-  return { ...live, [mark]: live[mark] + 1 };
-}
+const emptyLive: LiveCounts = { marks: {}, hit: 0, early: 0, late: 0 };
 
 export function useRun(config: RunConfig) {
   useKeepAwake();
   const [phase, setPhase] = useState<Phase>('idle');
   const [pos, setPos] = useState(-1);
   const [elapsed, setElapsed] = useState(0);
-  const [live, setLive] = useState<Live>(emptyLive);
+  const [live, setLive] = useState<LiveCounts>(emptyLive);
   const session = useRef<Session | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const expected = useRef<{ time: number }[]>([]);
   const configRef = useRef(config);
   useEffect(() => {
     configRef.current = config;
@@ -49,33 +40,11 @@ export function useRun(config: RunConfig) {
     timer.current = null;
   }, []);
 
-  const handleOnset = useCallback((time: number) => {
+  const handleOnset = useCallback(() => {
     const s = session.current;
     if (!s || s.start === 0) return;
-    const step = stepSeconds(configRef.current.backing.bpm);
-    const { tolerance, window } = timing(step);
-    if (configRef.current.lyrics) {
-      setLive((prev) => {
-        let best = -1;
-        let bestDelta = Number.POSITIVE_INFINITY;
-        expected.current.forEach((e, i) => {
-          const delta = time - e.time;
-          if (prev.marks[i] || Math.abs(delta) > window) return;
-          if (Math.abs(delta) < Math.abs(bestDelta)) {
-            best = i;
-            bestDelta = delta;
-          }
-        });
-        if (best < 0) return prev;
-        const mark = markFor(bestDelta, tolerance);
-        return bump({ ...prev, marks: { ...prev.marks, [best]: mark } }, mark);
-      });
-      return;
-    }
-    if (time < s.start - step / 2 || time > s.end) return;
-    const steps = (time - s.start) / step;
-    const mark = markFor((steps - Math.round(steps)) * step, tolerance);
-    setLive((prev) => bump(prev, mark));
+    const { lyrics, backing } = configRef.current;
+    setLive(liveCounts(scoreTake(lyrics, s.onsets, { start: s.start, bpm: backing.bpm }, backing.bars)));
   }, []);
 
   const finish = useCallback(async () => {
@@ -88,7 +57,7 @@ export function useRun(config: RunConfig) {
     const result = await s.finish();
     const grid = { start: result.start, bpm: cfg.backing.bpm };
     const bars = cfg.backing.bars;
-    const score = cfg.lyrics ? scoreDrill(cfg.lyrics, result.onsets, grid) : scoreFree(result.onsets, grid, bars);
+    const score = scoreTake(cfg.lyrics, result.onsets, grid, bars);
     const inside = result.onsets.filter((o) => o >= grid.start && o <= grid.start + bars * 16 * stepSeconds(grid.bpm));
     const silent = cfg.kind === 'breath' ? breaths(inside, grid).filter((b) => b < bars - 1) : [];
     const input = result.path === null && getState().quiet ? 'tap' : 'voice';
@@ -147,7 +116,6 @@ export function useRun(config: RunConfig) {
     });
     session.current = s;
     await s.begin();
-    expected.current = cfg.lyrics ? syllableTimes(cfg.lyrics, { start: s.start, bpm: cfg.backing.bpm }) : [];
     setPhase('running');
     const step = stepSeconds(cfg.backing.bpm);
     const began = audio().currentTime;

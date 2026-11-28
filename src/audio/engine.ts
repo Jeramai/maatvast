@@ -159,6 +159,13 @@ export class Session {
     return this.scheduled?.start ?? 0;
   }
 
+  /** Onsets so far, on the same clock as the final result. */
+  get onsets(): number[] {
+    if (!this.recorder) return this.taps;
+    const offset = Number.isFinite(this.offset) ? this.offset : 0;
+    return this.frameOnsets.map((f) => offset + f / this.sampleRate - this.options.latency);
+  }
+
   get end(): number {
     return this.scheduled?.end ?? 0;
   }
@@ -214,7 +221,7 @@ export class Session {
     const duration = stopped.status === 'success' ? stopped.duration : this.frames / this.sampleRate;
     const offset = Number.isFinite(this.offset) ? this.offset : 0;
     return {
-      onsets: this.frameOnsets.map((f) => offset + f / this.sampleRate - this.options.latency),
+      onsets: this.onsets,
       start: this.start,
       path,
       duration,
