@@ -78,11 +78,12 @@ export function Chip({ label, icon, onPress }: { label: string; icon?: IconName;
   );
 }
 
-export function StatBoxes({ hit, early, late, big }: { hit: number; early: number; late: number; big?: boolean }) {
+export function StatBoxes({ hit, early, late, off, big }: { hit: number; early: number; late: number; off: number; big?: boolean }) {
   const items = [
     { value: hit, label: 'Raak', tone: color.lime },
     { value: early, label: 'Te vroeg', tone: color.early },
     { value: late, label: 'Te laat', tone: color.late },
+    { value: off, label: 'Ernaast', tone: color.off },
   ];
   return (
     <View style={styles.stats}>

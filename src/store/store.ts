@@ -32,6 +32,7 @@ export type Take = {
   early: number;
   late: number;
   miss: number;
+  off?: number;
   /** One string per bar, 16 chars: h, e, l, m or - for an empty step. */
   rows: string[];
   tip: string;
@@ -203,7 +204,7 @@ export function removeTake(id: string) {
   });
 }
 
-export const markChar: Record<Mark, string> = { hit: 'h', early: 'e', late: 'l', miss: 'm' };
+export const markChar: Record<Mark, string> = { hit: 'h', early: 'e', late: 'l', off: 'o', miss: 'm' };
 
 export function learnAdd(words: string[]) {
   update((s) => {

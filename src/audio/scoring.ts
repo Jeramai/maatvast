@@ -1,20 +1,30 @@
-export type Mark = 'hit' | 'early' | 'late' | 'miss';
+export type Mark = 'hit' | 'early' | 'late' | 'off' | 'miss';
 
-export type Tally = { hit: number; early: number; late: number; miss: number; pct: number };
+export type Tally = { hit: number; early: number; late: number; off: number; miss: number; pct: number };
 
+/** Hit within `tolerance`, early or late within `window`, off up to half a beat. */
 export function timing(stepSeconds: number) {
-  return { tolerance: Math.min(0.04, stepSeconds * 0.3), window: stepSeconds * 0.5 };
+  return { tolerance: Math.min(0.04, stepSeconds * 0.3), window: stepSeconds * 0.5, reach: stepSeconds * 2 };
 }
 
-/** Pairs each expected time with the nearest unused onset inside the window; null means missed. */
-export function matchOnsets(expected: number[], onsets: number[], window: number): (number | null)[] {
+/** How far each expected time looks for an onset: half the gap to its neighbours, between `min` and `max`. */
+export function reaches(expected: number[], min: number, max: number): number[] {
+  return expected.map((t, i) => {
+    const gaps = [t - (expected[i - 1] ?? Number.NEGATIVE_INFINITY), (expected[i + 1] ?? Number.POSITIVE_INFINITY) - t];
+    return Math.max(min, Math.min(max, ...gaps.map((g) => g / 2)));
+  });
+}
+
+/** Pairs each expected time with the nearest unused onset inside its window; null means missed. */
+export function matchOnsets(expected: number[], onsets: number[], window: number | number[]): (number | null)[] {
   const used = new Set<number>();
-  return expected.map((t) => {
+  return expected.map((t, i) => {
+    const limit = typeof window === 'number' ? window : window[i];
     let best = -1;
     let bestDelta = Number.POSITIVE_INFINITY;
     onsets.forEach((o, j) => {
       const delta = o - t;
-      if (used.has(j) || Math.abs(delta) > window) return;
+      if (used.has(j) || Math.abs(delta) > limit) return;
       if (Math.abs(delta) < Math.abs(bestDelta)) {
         best = j;
         bestDelta = delta;
@@ -26,14 +36,15 @@ export function matchOnsets(expected: number[], onsets: number[], window: number
   });
 }
 
-export function markFor(delta: number | null, tolerance: number): Mark {
+export function markFor(delta: number | null, tolerance: number, window = Number.POSITIVE_INFINITY): Mark {
   if (delta === null) return 'miss';
   if (Math.abs(delta) <= tolerance) return 'hit';
+  if (Math.abs(delta) > window) return 'off';
   return delta < 0 ? 'early' : 'late';
 }
 
 export function tally(marks: Mark[]): Tally {
-  const t = { hit: 0, early: 0, late: 0, miss: 0 };
+  const t = { hit: 0, early: 0, late: 0, off: 0, miss: 0 };
   marks.forEach((m) => {
     t[m] += 1;
   });

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { audio, micAllowed, Session } from '@/audio/engine';
 import { median } from '@/audio/scoring';
-import { calibrate } from '@/audio/take';
+import { steadyClaps } from '@/audio/take';
 import { Icon } from '@/components/icon';
 import { Button, Header, Segmented } from '@/components/ui';
 import { type Headphones, update, useStore } from '@/store/store';
@@ -14,7 +14,7 @@ import { color, font } from '@/theme';
 
 const BPM = 100;
 const CLAPS = 8;
-const BARS = 3;
+const MAX_BARS = 8;
 const BEAT = 60 / BPM;
 
 type Phase = 'phones' | 'ready' | 'running' | 'done' | 'failed' | 'denied';
@@ -47,7 +47,7 @@ export default function Calibrate() {
     [],
   );
 
-  const clicksFor = (start: number) => Array.from({ length: BARS * 4 }, (_, i) => start + i * BEAT);
+  const clicksFor = (start: number) => Array.from({ length: MAX_BARS * 4 }, (_, i) => start + i * BEAT);
 
   const start = async () => {
     if (!tapMode && !(await micAllowed())) {
@@ -56,38 +56,43 @@ export default function Calibrate() {
     }
     setCount(0);
     setResult(null);
-    const heard: number[] = [];
     const s = new Session({
-      backing: { beatId: 'bounce', bpm: BPM, tick: true, countIn: true, bars: BARS, clicksOnly: true },
+      backing: { beatId: 'bounce', bpm: BPM, tick: true, countIn: true, bars: MAX_BARS, clicksOnly: true },
       latency: 0,
       listen: !tapMode,
-      onOnset: (t) => {
+      onOnset: () => {
         if (s.start === 0) return;
-        heard.push(t);
-        setCount(Math.min(CLAPS, calibrate(heard, clicksFor(s.start)).length));
+        const run = steadyClaps(s.onsets, clicksFor(s.start));
+        setCount(Math.min(CLAPS, run.length));
+        if (run.length >= CLAPS) finish(s, run);
       },
     });
     session.current = s;
     await s.begin();
     setPhase('running');
-    timer.current = setInterval(async () => {
+    timer.current = setInterval(() => {
       const now = audio().currentTime;
       const sinceBeat = (now - s.start + 4 * BEAT) % BEAT;
       setBeatOn(sinceBeat < 0.12);
-      if (now < s.end + 0.4) return;
-      stopTimer();
-      session.current = null;
-      const done = await s.finish();
-      const deltas = calibrate(done.onsets, clicksFor(done.start));
-      const latency = median(deltas);
-      if (deltas.length < 5 || latency === null || latency > 0.6) {
-        setPhase('failed');
-        return;
-      }
-      setResult(Math.round(latency * 1000));
-      setCount(Math.min(CLAPS, deltas.length));
-      setPhase('done');
+      if (now >= s.end + 0.4) finish(s, []);
     }, 30);
+  };
+
+  const finish = async (s: Session, live: number[]) => {
+    if (session.current !== s) return;
+    stopTimer();
+    session.current = null;
+    const done = await s.finish();
+    const final = steadyClaps(done.onsets, clicksFor(done.start));
+    const run = final.length >= CLAPS ? final : live;
+    const latency = run.length >= CLAPS ? median(run) : null;
+    if (latency === null) {
+      setPhase('failed');
+      return;
+    }
+    setResult(Math.max(0, Math.round(latency * 1000)));
+    setCount(CLAPS);
+    setPhase('done');
   };
 
   const accept = () => {

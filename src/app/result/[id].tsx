@@ -45,7 +45,7 @@ export default function Result() {
           <Text style={styles.pctLabel}>raak</Text>
         </View>
         {take.speed !== undefined && <Speed speed={take.speed} goal={take.kind === 'flow' ? speedGoal(take.refId) : undefined} />}
-        <StatBoxes hit={take.hit} early={take.early} late={take.late} />
+        <StatBoxes hit={take.hit} early={take.early} late={take.late} off={take.off ?? 0} />
         <View style={styles.grid}>
           {take.rows.map((row, i) => (
             <View key={i} style={styles.row}>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { gridDeltas, markFor, matchOnsets, median, tally, timing, weakestBeat } from './scoring';
+import { gridDeltas, markFor, matchOnsets, median, reaches, tally, timing, weakestBeat } from './scoring';
 
 describe('matchOnsets', () => {
   test('pairs each syllable with its nearest onset only once', () => {
@@ -17,6 +17,8 @@ describe('markFor', () => {
     expect(markFor(-0.05, 0.03)).toBe('early');
     expect(markFor(0.05, 0.03)).toBe('late');
     expect(markFor(null, 0.03)).toBe('miss');
+    expect(markFor(-0.2, 0.03, 0.08)).toBe('off');
+    expect(markFor(0.2, 0.03, 0.08)).toBe('off');
   });
 });
 
@@ -29,7 +31,7 @@ describe('timing', () => {
 
 describe('tally', () => {
   test('gives the hit share as a whole percentage', () => {
-    expect(tally(['hit', 'hit', 'late', 'miss'])).toEqual({ hit: 2, early: 0, late: 1, miss: 1, pct: 50 });
+    expect(tally(['hit', 'hit', 'late', 'miss'])).toEqual({ hit: 2, early: 0, late: 1, off: 0, miss: 1, pct: 50 });
   });
 });
 
@@ -57,5 +59,13 @@ describe('weakestBeat', () => {
       { step: 2, mark: 'early' as const },
     ];
     expect(weakestBeat(marks)).toEqual({ beat: 4, mark: 'late' });
+  });
+});
+
+describe('reaches', () => {
+  test('looks half way to each neighbour, between the limits', () => {
+    expect(reaches([0, 1, 1.5], 0.05, 0.3)).toEqual([0.3, 0.25, 0.25]);
+    expect(reaches([0, 1, 1.05], 0.05, 0.3).at(-1)).toBe(0.05);
+    expect(reaches([0, 0.4, 1], 0.05, 0.3)).toEqual([0.2, 0.2, 0.3]);
   });
 });

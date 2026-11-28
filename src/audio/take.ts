@@ -1,6 +1,6 @@
 import { type Bar, scoredSyllables } from '@/data/lyrics';
 
-import { gridDeltas, type Mark, markFor, matchOnsets, type Tally, tally, timing } from './scoring';
+import { gridDeltas, type Mark, markFor, matchOnsets, median, reaches, type Tally, tally, timing } from './scoring';
 
 export type Grid = {
   /** Context time of the first scored bar, after the count-in. */
@@ -24,14 +24,11 @@ export function syllableTimes(bars: Bar[], grid: Grid) {
 }
 
 export function scoreDrill(bars: Bar[], onsets: number[], grid: Grid): DrillScore {
-  const { tolerance, window } = timing(stepSeconds(grid.bpm));
+  const { tolerance, window, reach } = timing(stepSeconds(grid.bpm));
   const expected = syllableTimes(bars, grid);
-  const deltas = matchOnsets(
-    expected.map((e) => e.time),
-    onsets,
-    window,
-  );
-  const marks = expected.map((e, i) => ({ bar: e.bar, step: e.step, delta: deltas[i], mark: markFor(deltas[i], tolerance) }));
+  const times = expected.map((e) => e.time);
+  const deltas = matchOnsets(times, onsets, reaches(times, window, reach));
+  const marks = expected.map((e, i) => ({ bar: e.bar, step: e.step, delta: deltas[i], mark: markFor(deltas[i], tolerance, window) }));
   return { marks, tally: tally(marks.map((m) => m.mark)) };
 }
 
@@ -60,15 +57,25 @@ export function breaths(onsets: number[], grid: Grid, minGap = 0.4): number[] {
   return found;
 }
 
-export function calibrate(onsets: number[], clicks: number[]): number[] {
-  return matchOnsets(clicks, onsets, 0.3).filter((d): d is number => d !== null && d > -0.05);
+/** Delays of the latest claps in a row that agree within `spread`; a missed or stray click starts over. */
+export function steadyClaps(onsets: number[], clicks: number[], spread = 0.08): number[] {
+  const last = onsets.at(-1);
+  if (last === undefined) return [];
+  const heard = clicks.filter((c) => c <= last + 0.3);
+  let run: number[] = [];
+  matchOnsets(heard, onsets, 0.3).forEach((d) => {
+    if (d === null) run = [];
+    else if (run.length > 0 && Math.abs(d - (median(run) ?? d)) > spread) run = [d];
+    else run = [...run, d];
+  });
+  return run;
 }
 
 export function scoreTake(lyrics: Bar[] | null, onsets: number[], grid: Grid, bars: number): DrillScore {
   return lyrics ? scoreDrill(lyrics, onsets, grid) : scoreFree(onsets, grid, bars);
 }
 
-export type LiveCounts = { marks: Record<number, Mark>; hit: number; early: number; late: number };
+export type LiveCounts = { marks: Record<number, Mark>; hit: number; early: number; late: number; off: number };
 
 /** The counts shown during a take; syllables still ahead stay unmarked instead of missed. */
 export function liveCounts(score: DrillScore): LiveCounts {
@@ -76,5 +83,5 @@ export function liveCounts(score: DrillScore): LiveCounts {
   score.marks.forEach((m, i) => {
     if (m.mark !== 'miss') marks[i] = m.mark;
   });
-  return { marks, hit: score.tally.hit, early: score.tally.early, late: score.tally.late };
+  return { marks, hit: score.tally.hit, early: score.tally.early, late: score.tally.late, off: score.tally.off };
 }

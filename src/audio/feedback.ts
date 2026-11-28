@@ -6,7 +6,7 @@ export type TipTone = 'late' | 'early' | 'good';
 
 export type Tip = { text: string; tone: TipTone };
 
-const markChars: Record<Mark, string> = { hit: 'h', early: 'e', late: 'l', miss: 'm' };
+const markChars: Record<Mark, string> = { hit: 'h', early: 'e', late: 'l', off: 'o', miss: 'm' };
 
 export function rows(marks: SyllableMark[], bars: number): string[] {
   const grid = Array.from({ length: bars }, () => Array<string>(16).fill('-'));
@@ -28,9 +28,10 @@ const missing = {
 
 export function tipFor(marks: SyllableMark[], tally: Tally, input: 'voice' | 'tap' = 'voice'): Tip {
   const weak = weakestBeat(marks);
-  const total = tally.hit + tally.early + tally.late + tally.miss;
+  const total = tally.hit + tally.early + tally.late + tally.off + tally.miss;
   if (total === 0 || tally.miss === total) return { text: silence[input], tone: 'late' };
   if (tally.miss * 3 > total) return { text: missing[input], tone: 'late' };
+  if (tally.off * 4 > total) return { text: 'Je zit vaak ver naast de tel. Tel eerst een maat mee en zet dan pas in.', tone: 'late' };
   if (weak?.mark === 'late') return { text: `Je bent vaak te laat op tel ${weak.beat}. Zet het woord iets eerder in.`, tone: 'late' };
   if (weak?.mark === 'early') return { text: `Je bent vaak te vroeg op tel ${weak.beat}. Wacht iets langer met inzetten.`, tone: 'early' };
   if (tally.pct >= 80) return { text: 'Strak op de tel. Zet het tempo 5 BPM hoger.', tone: 'good' };

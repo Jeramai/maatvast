@@ -10,6 +10,7 @@ import { color, font, markColor } from '@/theme';
 import { clock } from '@/utils/format';
 
 import { Icon } from './icon';
+import { type StepCell, StepGrid } from './step-grid';
 import { Button, Chip, Header, Segmented, StatBoxes } from './ui';
 
 type Props = {
@@ -22,9 +23,9 @@ type Props = {
 };
 
 const tels = [
-  { n: 1, sub: 'kick' },
+  { n: 1, sub: '' },
   { n: 2, sub: 'snare' },
-  { n: 3, sub: 'kick' },
+  { n: 3, sub: '' },
   { n: 4, sub: 'snare' },
 ];
 
@@ -37,12 +38,14 @@ export function RunScreen({ config, lines, tempoKey, kicker, top }: Props) {
   const bars = config.backing.bars;
   const running = run.phase === 'running';
   const counting = running && run.pos < 0;
+  const outro = running && run.pos >= bars * 16;
   const bar = Math.min(bars - 1, Math.max(0, Math.floor(run.pos / 16)));
   const step = running ? ((run.pos % 16) + 16) % 16 : -1;
   const beat = running ? Math.floor(step / 4) : -1;
   const lyric = config.lyrics?.[bar];
   const firstIndex = config.lyrics ? config.lyrics.slice(0, bar).reduce((n, b) => n + scoredSyllables(b).length, 0) : 0;
   const nextText = bar + 1 < bars ? lines[bar + 1] : '';
+  const scored = lyric ? scoredSyllables(lyric) : [];
 
   const onMain = () => {
     if (running) {
@@ -116,30 +119,22 @@ export function RunScreen({ config, lines, tempoKey, kicker, top }: Props) {
 
         <View style={styles.panel}>
           {lyric ? (
-            <View style={styles.chips}>
-              {lyric.syllables.map((s, i) => {
-                const at = scoredSyllables(lyric).indexOf(s);
+            <StepGrid
+              size={46}
+              cells={Array.from({ length: 16 }, (_, i): StepCell => {
+                const s = lyric.syllables.find((x) => x.step === i);
+                if (!s) return {};
+                const at = scored.indexOf(s);
                 const mark = at < 0 ? undefined : run.live.marks[firstIndex + at];
-                const current = running && !counting && s.step === step;
-                const passed = running && !counting && s.step < step;
-                const tone = mark ? markColor[mark] : undefined;
-                return (
-                  <Text
-                    key={`${s.step}-${i}`}
-                    style={[
-                      styles.chip,
-                      { marginRight: s.wordEnd ? 8 : 2 },
-                      s.adlib && styles.adlib,
-                      passed && !s.adlib && { color: color.muted },
-                      tone && { color: tone, borderBottomColor: tone },
-                      current && styles.chipNow,
-                    ]}
-                  >
-                    {s.text}
-                  </Text>
-                );
+                const passed = outro || (running && !counting && i < step);
+                return {
+                  text: s.wordEnd ? s.text : `${s.text}-`,
+                  italic: s.adlib,
+                  now: running && !counting && !outro && i === step,
+                  tone: (mark && markColor[mark]) || (passed ? color.faint : undefined),
+                };
               })}
-            </View>
+            />
           ) : (
             <Text style={styles.freeLine}>{lines[bar] ?? ''}</Text>
           )}
@@ -149,27 +144,30 @@ export function RunScreen({ config, lines, tempoKey, kicker, top }: Props) {
         <View style={styles.strip}>
           {Array.from({ length: 16 }, (_, i) => {
             const height = (i % 8 === 4 && 40) || (i % 8 === 0 && 28) || 14;
-            const bg = (i === step && color.lime) || (i < step && color.played) || color.empty;
+            const at = scored.findIndex((x) => x.step === i);
+            const mark = at < 0 ? undefined : run.live.marks[firstIndex + at];
+            const due = at >= 0 && !outro && (!running || counting || i > step);
+            const bg = (i === step && !outro && color.lime) || (mark && markColor[mark]) || (due && color.text) || (running && (outro || i < step) && color.played) || color.empty;
             return <View key={i} style={[styles.stripBar, { height, backgroundColor: bg }]} />;
           })}
         </View>
 
-        <StatBoxes hit={run.live.hit} early={run.live.early} late={run.live.late} big />
-
-        {run.phase === 'noHeadphones' && (
-          <View style={styles.denied}>
-            <Text style={styles.deniedText}>Sluit je koptelefoon aan. Dan hoort niemand de beat.</Text>
-            <Button label="Start zonder koptelefoon" variant="outline" onPress={() => run.start(true)} />
-          </View>
-        )}
-
-        {run.phase === 'denied' && (
-          <View style={styles.denied}>
-            <Text style={styles.deniedText}>Maatvast heeft je microfoon nodig om je timing te meten.</Text>
-            <Button label="Open instellingen" variant="outline" onPress={() => Linking.openSettings()} />
-          </View>
-        )}
+        <StatBoxes hit={run.live.hit} early={run.live.early} late={run.live.late} off={run.live.off} big />
       </ScrollView>
+
+      {run.phase === 'noHeadphones' && (
+        <View style={styles.denied}>
+          <Text style={styles.deniedText}>Sluit je koptelefoon aan. Dan hoort niemand de beat.</Text>
+          <Button label="Start zonder koptelefoon" variant="outline" onPress={() => run.start(true)} />
+        </View>
+      )}
+
+      {run.phase === 'denied' && (
+        <View style={styles.denied}>
+          <Text style={styles.deniedText}>Maatvast heeft je microfoon nodig om je timing te meten.</Text>
+          <Button label="Open instellingen" variant="outline" onPress={() => Linking.openSettings()} />
+        </View>
+      )}
 
       {quiet && running && (
         <Pressable
@@ -222,27 +220,11 @@ const styles = StyleSheet.create({
   telText: { fontFamily: font.display, fontSize: 26, color: color.text },
   telSub: { fontFamily: font.semibold, fontSize: 12, color: color.muted },
   panel: { gap: 18, paddingVertical: 20, paddingHorizontal: 16, borderRadius: 20, backgroundColor: color.panel, minHeight: 150 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
-  chip: {
-    height: 42,
-    lineHeight: 39,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    overflow: 'hidden',
-    fontFamily: font.bold,
-    fontSize: 20,
-    color: color.faint,
-    backgroundColor: color.card,
-    borderBottomWidth: 3,
-    borderBottomColor: color.card,
-  },
-  chipNow: { backgroundColor: color.lime, color: color.bg, borderBottomColor: color.lime },
-  adlib: { backgroundColor: 'transparent', borderBottomColor: 'transparent', fontStyle: 'italic' },
   freeLine: { fontFamily: font.bold, fontSize: 24, lineHeight: 31, color: color.text },
   next: { fontFamily: font.medium, fontSize: 16, color: color.faint },
   strip: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 40 },
   stripBar: { flex: 1, borderRadius: 3 },
-  denied: { gap: 12, padding: 16, borderRadius: 16, backgroundColor: color.lateBg },
+  denied: { gap: 12, padding: 16, borderRadius: 16, backgroundColor: color.lateBg, marginBottom: 8 },
   deniedText: { fontFamily: font.semibold, fontSize: 15, color: color.lateText },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   clock: { width: 72, flexDirection: 'row', alignItems: 'center', gap: 8 },

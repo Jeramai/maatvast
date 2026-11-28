@@ -20,7 +20,14 @@ export type RunConfig = {
 
 export type Phase = 'idle' | 'running' | 'saving' | 'denied' | 'noHeadphones';
 
-const emptyLive: LiveCounts = { marks: {}, hit: 0, early: 0, late: 0 };
+/** The beat plays one bar past the last line, so a take does not cut off right after the last word. */
+const OUTRO_BARS = 1;
+
+function withOutro(b: Backing): Backing {
+  return b.bars > 0 ? { ...b, bars: b.bars + OUTRO_BARS } : b;
+}
+
+const emptyLive: LiveCounts = { marks: {}, hit: 0, early: 0, late: 0, off: 0 };
 
 export function useRun(config: RunConfig) {
   useKeepAwake();
@@ -75,13 +82,14 @@ export function useRun(config: RunConfig) {
       early: score.tally.early,
       late: score.tally.late,
       miss: score.tally.miss,
+      off: score.tally.off,
       rows: rows(score.marks, bars),
       tip: tip.text,
       tipTone: tip.tone,
       breaths: silent,
       path: result.path,
       input,
-      backing: cfg.backing,
+      backing: withOutro(cfg.backing),
       backingAt: result.backingAt,
       speed: Math.round((inside.length / (bars * 4)) * 10) / 10,
     });
@@ -108,7 +116,7 @@ export function useRun(config: RunConfig) {
     setPos(-1);
     setElapsed(0);
     const s = new Session({
-      backing: cfg.backing,
+      backing: withOutro(cfg.backing),
       latency: ((quiet ? tapLatencyMs : latencyMs) ?? 0) / 1000,
       fileName: quiet ? undefined : `take-${Date.now()}`,
       listen: !quiet,
