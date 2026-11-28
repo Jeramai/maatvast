@@ -14,15 +14,16 @@ export type Drill = {
 export type Level = {
   n: number;
   title: string;
-  route?: '/breath' | '/verse';
+  route?: '/flows' | '/breath' | '/verse';
 };
 
 export const levels: Level[] = [
   { n: 1, title: 'Beat-gevoel' },
   { n: 2, title: 'Pocket' },
   { n: 3, title: 'Rijmen' },
-  { n: 4, title: 'Adem-ladder', route: '/breath' },
-  { n: 5, title: 'Verse-studio', route: '/verse' },
+  { n: 4, title: 'Flow', route: '/flows' },
+  { n: 5, title: 'Adem-ladder', route: '/breath' },
+  { n: 6, title: 'Verse-studio', route: '/verse' },
 ];
 
 function drill(d: Omit<Drill, 'lines'> & { lines: string[] }): Drill {

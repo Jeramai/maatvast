@@ -19,7 +19,7 @@ export default function Rap() {
     <RunScreen
       key={`${tempo.beatId}-${tempo.bpm}-${tick}`}
       tempoKey="free"
-      kicker={kind === 'verse' ? 'Level 5' : song?.album.trim() || 'Nummer'}
+      kicker={kind === 'verse' ? 'Level 6' : song?.album.trim() || 'Nummer'}
       lines={lines}
       config={{
         kind,

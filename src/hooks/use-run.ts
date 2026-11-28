@@ -114,6 +114,7 @@ export function useRun(config: RunConfig) {
       input,
       backing: cfg.backing,
       backingAt: result.backingAt,
+      speed: Math.round((inside.length / (bars * 4)) * 10) / 10,
     });
     if (cfg.kind === 'breath' && silent.length === 0 && inside.length >= bars * 4) {
       const rung = RUNGS.indexOf(bars);

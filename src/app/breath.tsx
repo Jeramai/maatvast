@@ -25,7 +25,7 @@ export default function Breath() {
     <RunScreen
       key={`${rung}-${tempo.beatId}-${tempo.bpm}-${tick}`}
       tempoKey="free"
-      kicker={song?.title ?? 'Level 4'}
+      kicker={song?.title ?? 'Level 5'}
       lines={lines}
       config={{
         kind: 'breath',

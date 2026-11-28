@@ -16,7 +16,7 @@ export type Headphones = 'wired' | 'bluetooth';
 
 export type Tempo = { beatId: string; bpm: number };
 
-export type TakeKind = 'drill' | 'rhyme' | 'breath' | 'verse';
+export type TakeKind = 'drill' | 'rhyme' | 'breath' | 'verse' | 'flow';
 
 export type Input = 'voice' | 'tap';
 
@@ -41,6 +41,8 @@ export type Take = {
   input?: Input;
   backing: Backing;
   backingAt: number;
+  /** Syllables per beat, from the onsets inside the bars. */
+  speed?: number;
 };
 
 export type Sprint = { date: string; word: string; score: number };
@@ -63,6 +65,7 @@ export type State = {
   noRhyme: string[];
   laneBest: number;
   learn: LearnWord[];
+  flowLines: Record<string, string[]>;
   breathRung: number;
 };
 
@@ -83,6 +86,7 @@ const initial: State = {
   noRhyme: [],
   laneBest: 0,
   learn: [],
+  flowLines: {},
   breathRung: 0,
 };
 
@@ -157,7 +161,7 @@ export function addTake(take: Take) {
   update((s) => {
     const takes = [take, ...s.takes];
     takes.slice(MAX_TAKES).forEach((t) => deleteFile(t.path));
-    const best = take.kind === 'drill' ? { ...s.best, [take.refId]: Math.max(s.best[take.refId] ?? 0, take.pct) } : s.best;
+    const best = take.kind === 'drill' || take.kind === 'flow' ? { ...s.best, [take.refId]: Math.max(s.best[take.refId] ?? 0, take.pct) } : s.best;
     const today = dayKey(new Date(take.date));
     const days = s.days.includes(today) ? s.days : [...s.days, today];
     return { takes: takes.slice(0, MAX_TAKES), best, days };
@@ -214,4 +218,8 @@ export function learnKnown(word: string) {
 
 export function learnAgain(word: string) {
   update((s) => ({ learn: markAgain(s.learn, word) }));
+}
+
+export function setFlowLines(flow: string, lines: string[]) {
+  update((s) => ({ flowLines: { ...s.flowLines, [flow]: lines } }));
 }

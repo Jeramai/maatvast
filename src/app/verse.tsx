@@ -31,7 +31,7 @@ export default function Verse() {
     <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
       <Header
         onBack={() => router.back()}
-        kicker="Level 5"
+        kicker="Level 6"
         title={song.title}
         right={<RoundButton icon="note" label="Tekst bewerken" onPress={() => router.push(`/song/${song.id}`)} />}
       />

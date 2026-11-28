@@ -1,20 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import { currentLevel, levelCount, sprintCount, todaySession, unlocked } from './progress';
+import { currentLevel, levelCount, sprintCount, todaySession } from './progress';
 
 const level1 = { 'klap-24': 90, 'tel-mee': 80, achtsten: 70 };
-
-describe('unlocked', () => {
-  test('opens Pocket only after all Beat-gevoel drills pass', () => {
-    expect(unlocked({ 'klap-24': 90 }, 2)).toBe(false);
-    expect(unlocked(level1, 2)).toBe(true);
-  });
-
-  test('opens rhyme from the start and keeps 4 and 5 behind Pocket', () => {
-    expect(unlocked({}, 3)).toBe(true);
-    expect(unlocked(level1, 4)).toBe(false);
-  });
-});
 
 describe('sprintCount', () => {
   test('counts sprints with 8 or more rhymes, up to 5', () => {

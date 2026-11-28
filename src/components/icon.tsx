@@ -11,7 +11,6 @@ const paths = {
   levels: 'M5 20v-5M12 20V10M19 20V4',
   headphones: 'M3 18v-6a9 9 0 0 1 18 0v6',
   wind: 'M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7',
-  lock: 'M8 11V7a4 4 0 0 1 8 0v4',
   flame: 'M12 2c.5 3.5 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5.5.3 1.6 1 2.6 2.2 3.2C11 7.5 11.5 4.5 12 2z',
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8',
 } as const;
@@ -52,7 +51,6 @@ export function Icon({ name, size = 24, color, strokeWidth = 2 }: Props) {
         </>
       )}
       {name === 'trash' && <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" {...stroke} />}
-      {name === 'lock' && <Rect x="5" y="11" width="14" height="10" rx="2" {...stroke} />}
       {name === 'sliders' && (
         <>
           <Circle cx="16" cy="7" r="2" {...stroke} />

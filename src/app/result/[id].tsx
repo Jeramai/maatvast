@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TakePlayer } from '@/components/take-player';
 import { Button, Header, StatBoxes, Tip } from '@/components/ui';
+import { flowById, flowSpeed } from '@/data/flows';
 import { type Take, type TakeKind, useStore } from '@/store/store';
 import { charColor, color, font } from '@/theme';
 
@@ -12,7 +13,25 @@ const again: Record<TakeKind, (t: Take) => Href> = {
   rhyme: (t) => ({ pathname: '/rap', params: { mode: 'song', id: t.refId } }),
   verse: (t) => ({ pathname: '/rap', params: { mode: 'verse', id: t.refId } }),
   breath: () => '/breath',
+  flow: (t) => `/flow/${t.refId}`,
 };
+
+const decimal = (n: number) => n.toFixed(1).replace('.', ',');
+
+function flowGoal(id: string): number | undefined {
+  const flow = flowById(id);
+  return flow && flowSpeed(flow);
+}
+
+function Speed({ speed, goal }: { speed: number; goal?: number }) {
+  return (
+    <View style={styles.speed}>
+      <Text style={styles.speedN}>{decimal(speed)}</Text>
+      <Text style={styles.speedLabel}>lettergrepen per tel</Text>
+      {goal !== undefined && <Text style={styles.speedGoal}>doel {decimal(goal)}</Text>}
+    </View>
+  );
+}
 
 export default function Result() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +49,7 @@ export default function Result() {
           <Text style={styles.pct}>{take.pct}%</Text>
           <Text style={styles.pctLabel}>raak</Text>
         </View>
+        {take.speed !== undefined && <Speed speed={take.speed} goal={take.kind === 'flow' ? flowGoal(take.refId) : undefined} />}
         <StatBoxes hit={take.hit} early={take.early} late={take.late} />
         <View style={styles.grid}>
           {take.rows.map((row, i) => (
@@ -60,6 +80,10 @@ const styles = StyleSheet.create({
   score: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   pct: { fontFamily: font.display, fontSize: 84, lineHeight: 84, letterSpacing: -2, color: color.lime },
   pctLabel: { fontFamily: font.bold, fontSize: 20, color: color.text },
+  speed: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: -8 },
+  speedN: { fontFamily: font.display, fontSize: 28, color: color.text },
+  speedLabel: { flex: 1, fontFamily: font.semibold, fontSize: 15, color: color.muted },
+  speedGoal: { fontFamily: font.bold, fontSize: 15, color: color.lime },
   grid: { gap: 10, padding: 16, borderRadius: 18, backgroundColor: color.panel },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rowLabel: { width: 52, fontFamily: font.semibold, fontSize: 12, color: color.muted },

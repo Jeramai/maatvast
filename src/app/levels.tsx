@@ -6,7 +6,7 @@ import { TabScreen } from '@/components/tab-screen';
 import { Button } from '@/components/ui';
 import { type Level, levels } from '@/data/drills';
 import { dueWords } from '@/data/learn';
-import { currentLevel, levelCount, levelDrills, passed, sprintCount, unlocked } from '@/data/progress';
+import { currentLevel, levelCount, levelDrills, passed, sprintCount } from '@/data/progress';
 import { latestSong, newSong } from '@/data/songs';
 import { dayKey } from '@/store/days';
 import { addSong, useStore } from '@/store/store';
@@ -22,7 +22,6 @@ export default function Levels() {
       <Text style={styles.title}>Levels</Text>
       <View style={styles.list}>
         {levels.map((level) => {
-          const open = unlocked(best, level.n);
           const { done, total } = levelCount(best, level.n);
           const complete = total > 0 && done === total;
           const isCurrent = level.n === current && !level.route;
@@ -72,26 +71,22 @@ export default function Levels() {
             <Pressable
               key={level.n}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !open }}
-              disabled={!open}
               onPress={level.route ? openFree : () => router.push(`/drill/${drills[0].id}`)}
-              style={[styles.item, styles.row, !open && styles.locked]}
+              style={[styles.item, styles.row]}
             >
-              <View style={[styles.badge, complete && styles.badgeDone, !open && styles.badgeLocked]}>
-                {complete && <Icon name="check" size={22} color={color.bg} strokeWidth={3} />}
-                {!complete && !open && <Icon name="lock" size={20} color={color.faint} />}
-                {!complete && open && <Text style={[styles.badgeText, { color: color.text }]}>{level.n}</Text>}
+              <View style={[styles.badge, complete && styles.badgeDone]}>
+                {complete ? <Icon name="check" size={22} color={color.bg} strokeWidth={3} /> : <Text style={[styles.badgeText, { color: color.text }]}>{level.n}</Text>}
               </View>
               <View style={styles.text}>
-                <Text style={[styles.kicker, !open && { color: color.faint }]}>Level {level.n}</Text>
-                <Text style={[styles.name, !open && { color: color.muted }]}>{level.title}</Text>
+                <Text style={styles.kicker}>Level {level.n}</Text>
+                <Text style={styles.name}>{level.title}</Text>
               </View>
               {total > 0 && (
                 <Text style={styles.count}>
                   {done}/{total}
                 </Text>
               )}
-              {open && level.route && <Icon name="next" size={20} color={color.muted} />}
+              <Icon name="next" size={20} color={color.muted} />
             </Pressable>
           );
         })}
@@ -165,12 +160,10 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   item: { padding: 16, borderRadius: 18, backgroundColor: color.card },
   current: { padding: 14, gap: 14, borderWidth: 2, borderColor: color.lime },
-  locked: { backgroundColor: color.cardMuted },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   badge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: color.raised },
   badgeCurrent: { backgroundColor: 'transparent', borderWidth: 3, borderColor: color.lime },
   badgeDone: { backgroundColor: color.lime },
-  badgeLocked: { backgroundColor: color.sunk },
   badgeText: { fontFamily: font.display, fontSize: 20, color: color.lime },
   text: { flex: 1, gap: 2 },
   kicker: { fontFamily: font.semibold, fontSize: 13, color: color.muted },
