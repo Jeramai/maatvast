@@ -1,49 +1,22 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { type StepCell, StepGrid } from '@/components/step-grid';
 import type { Flow } from '@/data/flows';
-import { color, font } from '@/theme';
+import { color } from '@/theme';
 
 const SNARES = new Set([4, 12]);
 
-/** Two rows of eight 16th steps; each slot shows the syllable that lands on it. */
+/** The pattern on the 16-step grid; each slot shows the syllable that lands on it. */
 export function FlowGrid({ flow, syllables = [] }: { flow: Flow; syllables?: string[] }) {
   const at = new Map(flow.slots.map((step, i) => [step, i]));
   const adlibs = new Map((flow.adlibs ?? []).map((a) => [a.step, a.text]));
-  return (
-    <View style={styles.grid}>
-      {[0, 8].map((from) => (
-        <View key={from} style={styles.row}>
-          {Array.from({ length: 8 }, (_, k) => {
-            const step = from + k;
-            const index = at.get(step);
-            const slot = index !== undefined;
-            const text = slot ? syllables[index] : undefined;
-            const adlib = adlibs.get(step);
-            if (adlib) {
-              return (
-                <View key={step} style={[styles.cell, styles.slot]}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.adlib}>
-                    {adlib}
-                  </Text>
-                </View>
-              );
-            }
-            return (
-              <View key={step} style={[styles.cell, slot && styles.slot, text !== undefined && styles.filled, SNARES.has(step) && styles.snare]}>
-                {text !== undefined ? (
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.text}>
-                    {text}
-                  </Text>
-                ) : (
-                  step % 4 === 0 && <Text style={styles.beat}>{step / 4 + 1}</Text>
-                )}
-              </View>
-            );
-          })}
-        </View>
-      ))}
-    </View>
-  );
+  const cells = Array.from({ length: 16 }, (_, step): StepCell => {
+    const adlib = adlibs.get(step);
+    if (adlib) return { text: adlib, italic: true, tone: color.lime, slot: true };
+    const index = at.get(step);
+    return { slot: index !== undefined, text: index === undefined ? undefined : syllables[index] };
+  });
+  return <StepGrid cells={cells} />;
 }
 
 function stripColor(flow: Flow, step: number): string | undefined {
@@ -64,15 +37,6 @@ export function FlowStrip({ flow }: { flow: Flow }) {
 }
 
 const styles = StyleSheet.create({
-  grid: { gap: 6 },
-  row: { flexDirection: 'row', gap: 4 },
-  cell: { flex: 1, height: 40, borderRadius: 8, backgroundColor: color.sunk, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  slot: { backgroundColor: color.card },
-  filled: { backgroundColor: color.raised },
-  snare: { borderWidth: 2, borderColor: color.limeDim },
-  text: { fontFamily: font.bold, fontSize: 13, color: color.text },
-  adlib: { fontFamily: font.bold, fontStyle: 'italic', fontSize: 13, color: color.lime },
-  beat: { fontFamily: font.bold, fontSize: 12, color: color.faint },
   strip: { flexDirection: 'row', gap: 2, height: 8 },
   stripCell: { flex: 1, borderRadius: 2, backgroundColor: color.empty },
 });
