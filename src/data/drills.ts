@@ -4,6 +4,7 @@ export type Drill = {
   id: string;
   level: number;
   title: string;
+  goal: string;
   minutes: number;
   bpm: number;
   beatId: string;
@@ -33,6 +34,7 @@ function drill(d: Omit<Drill, 'lines'> & { lines: string[] }): Drill {
 export const drills: Drill[] = [
   drill({
     id: 'klap-24',
+    goal: 'Klap op de snare van tel 2 en 4.',
     level: 1,
     title: 'Klap op 2 en 4',
     minutes: 2,
@@ -43,6 +45,7 @@ export const drills: Drill[] = [
   }),
   drill({
     id: 'tel-mee',
+    goal: 'Tel hardop mee, elk woord op een tel.',
     level: 1,
     title: 'Tel mee',
     minutes: 2,
@@ -53,16 +56,18 @@ export const drills: Drill[] = [
   }),
   drill({
     id: 'achtsten',
+    goal: "Tel mee: een en twee en. Elke 'en' valt op de hi-hat.",
     level: 1,
     title: 'Achtsten',
     minutes: 2,
     bpm: 95,
     beatId: 'late-night',
     rounds: 4,
-    lines: ['ta . ta . ta . ta . ta . ta . ta . ta .'],
+    lines: ['een . en . twee . en . drie . en . vier . en .'],
   }),
   drill({
     id: 'op-de-snare',
+    goal: 'Eindig elke regel op de snare van tel 4.',
     level: 2,
     title: 'Op de snare',
     minutes: 3,
@@ -76,16 +81,18 @@ export const drills: Drill[] = [
   }),
   drill({
     id: 'ta-ka',
+    goal: 'De ta blijft op de achtste, de ka valt er precies tussen.',
     level: 2,
     title: 'Ta-ka-ta-ka',
     minutes: 2,
     bpm: 100,
-    beatId: 'late-night',
-    rounds: 4,
-    lines: ['ta ka ta ka ta ka ta ka ta ka ta ka ta ka ta ka'],
+    beatId: 'snare-rush',
+    rounds: 2,
+    lines: ['ta . ta . ta . ta . ta . ta . ta . ta .', 'ta ka ta ka ta ka ta ka ta ka ta ka ta ka ta ka'],
   }),
   drill({
     id: 'boodschappen',
+    goal: 'Een woord per achtste, dan een rust na de snare.',
     level: 2,
     title: 'Boodschappenlijst',
     minutes: 4,
@@ -96,11 +103,12 @@ export const drills: Drill[] = [
       'Ik . haal . brood . . . en . een . kaas . . .',
       'Pak . de . melk . . . en . de . thee . . .',
       'Een . paar . ap-pels . . en . wat . rijst . . .',
-      'Kof-fie, sui-ker, brood en kaas, . . . . . klaar . . .',
+      'Thee . en . brood . . . en . kaas, . klaar . . .',
     ],
   }),
   drill({
     id: 'na-de-pauze',
+    goal: 'Wacht de rust af en val dan pas in.',
     level: 2,
     title: 'Na de pauze',
     minutes: 3,
@@ -114,6 +122,7 @@ export const drills: Drill[] = [
   }),
   drill({
     id: 'dubbeltijd',
+    goal: 'Rap twee keer zo snel op dezelfde beat.',
     level: 2,
     title: 'Dubbeltijd',
     minutes: 3,

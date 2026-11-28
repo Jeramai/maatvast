@@ -53,7 +53,7 @@ export const beats: Beat[] = [
     hits: [
       ...steps('kick', [0, 10]),
       ...steps('clap', [4, 12]),
-      ...steps('hat', eighths, 0.55),
+      ...steps('hat', eighths, 0.8),
       ...steps('openHat', [14], 0.6),
       { step: 0, voice: 'bass', note: 29 },
     ],

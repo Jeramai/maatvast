@@ -1,8 +1,10 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StyleSheet, Text } from 'react-native';
 
 import { RunScreen } from '@/components/run-screen';
 import { drillById, levels, sessionBars } from '@/data/drills';
 import { useStore } from '@/store/store';
+import { color, font } from '@/theme';
 
 export default function DrillRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,6 +29,11 @@ export default function DrillRoute() {
         backing: { beatId: tempo?.beatId ?? drill.beatId, bpm: tempo?.bpm ?? drill.bpm, tick, countIn: true, bars: bars.length },
         onSaved: (takeId) => router.replace(`/result/${takeId}`),
       }}
+      top={() => <Text style={styles.goal}>{drill.goal}</Text>}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  goal: { fontFamily: font.semibold, fontSize: 16, lineHeight: 22, color: color.text },
+});
