@@ -2,6 +2,7 @@
   "name": "maatvast",
   "version": "1.0.0",
   "main": "expo-router/entry",
+  "packageManager": "bun@1.5.0",
   "dependencies": {
     "@expo-google-fonts/archivo-black": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.2",
