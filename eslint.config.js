@@ -7,4 +7,8 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // Bun's own modules (bun:test) are built in, like node: modules.
+    settings: { 'import/core-modules': ['bun:test'] },
+  },
 ]);
