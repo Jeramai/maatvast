@@ -15,8 +15,8 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
+bun run lint                # lint
+bun run typecheck           # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
@@ -41,4 +41,4 @@ Build locally; this project does not use EAS. `bunx expo run:android` installs a
 
 ## Gates
 
-Run `bun test`, `bunx tsc --noEmit`, `bunx expo lint` and `bunx expo-doctor` before a commit.
+Run `bun test`, `bun run typecheck`, `bun run lint` and `bunx expo-doctor` before a commit.
