@@ -36,7 +36,7 @@ cd android && ./gradlew assembleRelease
 ```bash
 bun test
 bun run typecheck
-bunx expo lint
+bun run lint
 bunx expo-doctor
 ```
 
